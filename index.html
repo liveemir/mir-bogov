@@ -42,7 +42,7 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
     <button class="mbtn alt" data-go="settings">Настройки</button>
     <button class="mbtn alt" data-go="about">Как играть</button>
   </div>
-  <div class="ver">Версия 1.5 · Создатель: <b>liveemir</b></div>
+  <div class="ver">Версия 1.6 · Создатель: <b>liveemir</b></div>
 </section>
 
 <style>
@@ -64,6 +64,8 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
     <div class="row"><span>Названия городов</span><div class="seg" data-set="labels"><button data-v="1">Вкл</button><button data-v="0">Выкл</button></div></div>
     <div class="row"><span>Границы государств</span><div class="seg" data-set="borders"><button data-v="1">Вкл</button><button data-v="0">Выкл</button></div></div>
     <div class="row"><span>Размер интерфейса</span><div class="seg" data-set="ui"><button data-v="1">Обычный</button><button data-v="1.2">Крупный</button></div></div>
+    <div class="row"><span>Музыка</span><div class="seg" data-set="music"><button data-v="1">Вкл</button><button data-v="0">Выкл</button></div></div>
+    <div class="row"><span>Звуки мира</span><div class="seg" data-set="sfx"><button data-v="1">Вкл</button><button data-v="0">Выкл</button></div></div>
     <div class="row"><span>Эффекты и частицы</span><div class="seg" data-set="fx"><button data-v="1">Вкл</button><button data-v="0">Выкл</button></div></div>
     <button class="back" data-go="menu">Назад</button>
   </div>
@@ -177,6 +179,7 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
     <div class="pill spd" id="spd"></div>
     <button class="ib" id="kBtn">Страны</button>
     <button class="ib" id="lBtn">Летопись</button>
+    <button class="ib" id="sBtn" aria-label="Звук">🔊</button>
     <div class="pill pop" id="pop"></div>
   </div>
   <div id="toasts"></div>
@@ -678,7 +681,7 @@ function jobStep(u,c,spd){
   if(brain(u,c,spd))return;
   if(!u.job||u.js===0&&R()<.01||(u.job==='child')!==(u.age<ADULT))u.job=pickJob(u,c);
   const J=u.job;if(J==='scout')return;
-  if(u.js===2){u.jt--;u.mv=0;if((J==='farmer'||J==='wood'||J==='miner')&&(tick+u.id)%7===0)u.swing=2;
+  if(u.js===2){u.jt--;u.mv=0;if((J==='farmer'||J==='wood'||J==='miner')&&(tick+u.id)%7===0){u.swing=2;if(J==='wood'&&(tick+u.id)%14===0)auPlay('chop',u.x,u.y,.45);else if(J==='miner'&&(tick+u.id)%14===0)auPlay('pick',u.x,u.y,.35)}
     if(u.jt<=0){u.js=3;
       if(J==='farmer')u.carry='wheat';else if(J==='herder')u.carry='milk';else if(J==='wood'){u.carry='log';const i=u.wi;if(i!=null&&G.t[i]===T.FOREST&&c.race!=='elf'&&R()<.04)setTile(i,T.GRASS)}else if(J==='miner')u.carry='ore'+(u.wo||2);
       const d=J==='farmer'&&c.mill?c.mill:J==='miner'&&c.smith?c.smith:{x:Math.floor(c.x),y:Math.floor(c.y)};u.tx=d.x+.5+rnd(-.3,.3);u.ty=d.y+1.1}
@@ -756,7 +759,7 @@ function stepUnit(u){
   if(u.kx||u.ky){const nx=u.x+u.kx,ny=u.y+u.ky;if(walkable(Math.floor(nx),Math.floor(ny),u)){u.x=nx;u.y=ny}u.kx*=.75;u.ky*=.75;if(Math.abs(u.kx)+Math.abs(u.ky)<.01)u.kx=u.ky=0}
   if(u.kv||u.kh){u.kh=(u.kh||0)+(u.kv||0);u.kv=(u.kv||0)-.05;if(u.kh<=0){u.kh=0;u.kv=0}}
   if(!(u.thT>tick))u.th=null;
-  if(!u.fly&&(tick+u.id)%20===0)stuckCheck(u);
+  if(!u.fly&&(tick+u.id)%12===0)stuckCheck(u);
   if(u.sick>0){u.sick-=DT;u.hp-=7*DT*(u.race==='orc'?.7:1)*(u.city&&u.city.med?.5:1);if(u.hp<=0){kill(u,null,'sick');return}
     if((tick+u.id)%6===0){const p=Math.min(.6,2.5*DT*6);each(u.x,u.y,1.4,e=>{if(e.race&&e!==u&&R()<p)infect(e)})}
     if(R()<.04)addPart(u.x,u.y-.9,'bubble');if(u.sick<=0){u.sick=0;u.immune=5}}
@@ -775,7 +778,7 @@ function stepUnit(u){
         const nt=u.king&&!u.discord&&u.race!=='undead'&&quiet(ux,uy,sr,u.king.id)?null:nearK(ux,uy,Math.max(6,(wp.range||0)+2),e=>e.race?hostile(u,e):(SPECIES[e.sp].pred&&u.race!=='undead'&&(arm||(e.x-ux)**2+(e.y-uy)**2<6)),u.king&&!u.discord&&u.race!=='undead'?u.king.id:-9);if(nt||!(u.tgt&&u.tgt.sp&&!u.tgt.dead))u.tgt=nt}else if(u.tgt&&u.tgt.dead)u.tgt=null}
     if(u.tgt){const t=u.tgt,d=Math.hypot(t.x-u.x,t.y-u.y);u.dir=t.x>u.x?1:-1;u.js=0;u.carry=null;
       if(wp.range&&d<=wp.range){if(u.cd===0){shoot(u,t,wp);u.cd=wp.cd}u.mv=0;return}
-      if(!wp.range&&d<=(wp.reach||1.15)){if(u.cd===0){hit(t,rnd(wp.dmg[0],wp.dmg[1])*u.str,u);u.cd=wp.cd;u.swing=3}u.mv=0;return}
+      if(!wp.range&&d<=(wp.reach||1.15)){if(u.cd===0){if(!t.sp||R()<.3)auPlay('clang',u.x,u.y,.3);hit(t,rnd(wp.dmg[0],wp.dmg[1])*u.str,u);u.cd=wp.cd;u.swing=3}u.mv=0;return}
       if(d>(t.sp?20:16))u.tgt=null;else{u.tx=t.x;u.ty=t.y;go(u,.3*Rc.speed*(wp.speed||1));return}}}
   if(u.march){const m=u.march;if(m.dead||!u.king||!m.king||m.king===u.king||(u.race!=='undead'&&!u.king.wars.has(m.king.id)))u.march=null;
     else{if(siegeStep(u,wp,.26*Rc.speed*(wp.speed||1)))return;if(Math.hypot(u.tx-u.x,u.ty-u.y)<.3||Math.hypot(u.tx-m.x,u.ty-m.y)>3){u.tx=m.x+rnd(-1.5,1.5);u.ty=m.y+rnd(-1.5,1.5)}go(u,.26*Rc.speed*(wp.speed||1));return}}
@@ -796,7 +799,7 @@ function stepUnit(u){
     else if(u.far){u.tx=u.far.x;u.ty=u.far.y;u.far=null}
     else wander(u,u.x,u.y,8,Rc.pref)}
   if(!u.city&&!u.exp&&Rc.settle&&u.age>ADULT&&!u.veh&&(tick+u.id)%8===0){u.settle+=DT*8;if(u.settle>1.2&&R()<.3)trySettle(u)}}
-function shoot(u,t,wp){const d=Math.hypot(t.x-u.x,t.y-u.y),sp=PSPEED[wp.proj]||1.5,dur=wp.proj==='laser'?2:Math.max(1,Math.round(d/sp));
+function shoot(u,t,wp){{const pk=wp.proj;auPlay(pk==='bullet'||pk==='shell'?'shot':pk==='laser'?'laser':pk==='arrow'||pk==='bolt'?'bow':pk==='fireball'||pk==='zap'||pk==='magic'||pk==='shadow'?'magic':'bow',u.x,u.y,.35)}const d=Math.hypot(t.x-u.x,t.y-u.y),sp=PSPEED[wp.proj]||1.5,dur=wp.proj==='laser'?2:Math.max(1,Math.round(d/sp));
   const ex=wp.splash&&!wp.mage?rnd(-1.2,1.2):0;
   projs.push({k:wp.proj,x0:u.x,y0:u.y-(u.fly?1.2:.4),x1:t.x+ex,y1:t.y+ex*.7,t0:tick,dur,dmg:rnd(wp.dmg[0],wp.dmg[1])*(u.veh?1:u.str),splash:wp.splash||0,chain:wp.chain||0,by:u,tgt:t});
   if(wp.proj==='bullet'||wp.proj==='shell'||wp.proj==='ball')addPart(u.x+u.dir*.5,u.y-.4,'flash');if(wp.mage)for(let k=0;k<3;k++)addPart(u.x+u.dir*.3,u.y-1,'magic')}
@@ -939,15 +942,15 @@ function cityYear(c,MM){
   checkSiege(c);}
 function clearWall(c){for(const i of c.wallTiles)if(wallC[i]===c.id){wallT[i]=0;wallC[i]=0}c.wallTiles=[];c.gates=[]}
 function buildWall(c){clearWall(c);if(c.wall<=0)return;c.Rw=c.R+1.3;const Rw=c.Rw,R2=Math.ceil(Rw+1),cx=Math.floor(c.x),cy=Math.floor(c.y);
-  const GA=[0,Math.PI/2,Math.PI,-Math.PI/2];const gset=new Map();
+  const GA=c.level>=4?[0,Math.PI/4,Math.PI/2,Math.PI*3/4,Math.PI,-Math.PI*3/4,-Math.PI/2,-Math.PI/4]:[0,Math.PI/2,Math.PI,-Math.PI/2];const gset=new Map();
   for(let dy=-R2;dy<=R2;dy++)for(let dx=-R2;dx<=R2;dx++){const x=cx+dx,y=cy+dy;if(x<1||y<1||x>=W-1||y>=H-1)continue;const d=Math.hypot(x+.5-c.x,y+.5-c.y);if(Math.abs(d-Rw)>.72)continue;
     const a=Math.atan2(y+.5-c.y,x+.5-c.x);let f=(a+Math.PI/2)/(2*Math.PI);if(f<0)f+=1;if(f>c.wall)continue;
     const i=y*W+x,t=G.t[i];if(!isLand(t)||t===T.MOUNT||t===T.SNOW||occ[i]||wallT[i])continue;
-    let gate=-1;for(let g=0;g<4;g++)if(Math.abs(Math.atan2(Math.sin(a-GA[g]),Math.cos(a-GA[g])))<.6/Rw*1.6)gate=g;
+    let gate=-1;for(let g=0;g<GA.length;g++)if(Math.abs(Math.atan2(Math.sin(a-GA[g]),Math.cos(a-GA[g])))<1.05/Rw*1.6)gate=g;
     wallT[i]=gate>=0?2:1;wallC[i]=c.id;ensureWallHp();wallHp[i]=c.race==='dwarf'?100:WALLHP;c.wallTiles.push(i);if(gate>=0){const q=gset.get(gate)||[];q.push(i);gset.set(gate,q)}}
   for(const[g,list]of gset){let sx=0,sy=0;for(const i of list){sx+=i%W+.5;sy+=((i/W)|0)+.5}c.gates.push({x:sx/list.length,y:sy/list.length})}
   for(const u of units)if(!u.dead&&!u.fly&&wallT[Math.floor(u.y)*W+Math.floor(u.x)]===1){u.x=c.x+(u.x-c.x)*.85;u.y=c.y+(u.y-c.y)*.85}}
-function levelUp(c,nx){for(const k of['wood','stone','iron','gold'])if(nx[k])c.res[k]-=nx[k]*.5;
+function levelUp(c,nx){auPlay('chime',c.x,c.y,.6);for(const k of['wood','stone','iron','gold'])if(nx[k])c.res[k]-=nx[k]*.5;
   c.level++;c.R=2.2+c.level*1.6;if(c.wall>0){clearWall(c);c.wall=0;if(c.level>=4)logEv(`${c.name} разросся за стены — строят новые`,'minor',c.x,c.y)}const r=c.race;const add=t=>addBuilding(c,t);
   if(c.level===2)add(r==='elf'?'temple':r==='orc'?'totem':r==='alien'?'antenna':'well');
   if(c.level===3){if(r!=='elf')add('temple');add('tower');add('school')}
@@ -1089,7 +1092,7 @@ function stepAnimal(a){
   if(a.hp<a.mhp&&R()<.02)a.hp++;
   if(a.kx||a.ky){const nx=a.x+a.kx,ny=a.y+a.ky;if(walkable(Math.floor(nx),Math.floor(ny),a)){a.x=nx;a.y=ny}a.kx*=.75;a.ky*=.75;if(Math.abs(a.kx)+Math.abs(a.ky)<.01)a.kx=a.ky=0}
   if(a.kv||a.kh){a.kh=(a.kh||0)+(a.kv||0);a.kv=(a.kv||0)-.05;if(a.kh<=0){a.kh=0;a.kv=0}}
-  if(!a.dom&&!a.lead&&(tick+a.id)%20===0)stuckCheck(a);
+  if(!a.dom&&!a.lead&&(tick+a.id)%16===0)stuckCheck(a);
   if(a.lead){const L=a.lead;if(L.dead||L.js!==7){a.lead=null}else{a.tx=L.x-L.dir*.7;a.ty=L.y+.2;moveTo(a,Sp.speed*2);return}}
   if(a.dom){const p=a.pen;if(a.att&&!a.att.dead&&Math.hypot(a.att.x-a.x,a.att.y-a.y)<3){const dx=a.x-a.att.x,dy=a.y-a.att.y,d=Math.hypot(dx,dy)||1;a.tx=a.x+dx/d*2;a.ty=a.y+dy/d*2;moveTo(a,Sp.speed*1.5);return}
     if(moveTo(a,Sp.speed*.5)||Math.hypot(a.x-p.x-.5,a.y-p.y-.5)>1.6){a.tx=p.x+.5+rnd(-1.05,1.05);a.ty=p.y+.5+rnd(-1.05,1.05)}return}
@@ -1120,7 +1123,7 @@ function stepFire(){
     if(R()<.3){const x=i%W,y=(i/W)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(!fire[j]){const t=G.t[j];if((t===T.FOREST&&R()<.17)||(t===T.GRASS&&R()<.05))add.push(j)}}}
     if(fire[i]<=0){activeFires.delete(i);setTile(i,T.ASH)}}
   for(const j of add)ignite(j)}
-function bolt(x,y){fx.push({k:'bolt',x,y,t0:performance.now(),seed:R()*1e6});const i=Math.floor(y)*W+Math.floor(x);if(i>=0&&i<N)ignite(i);
+function bolt(x,y){auPlay('thunder',x,y,1);fx.push({k:'bolt',x,y,t0:performance.now(),seed:R()*1e6});const i=Math.floor(y)*W+Math.floor(x);if(i>=0&&i<N)ignite(i);
   buildGrid();each(x,y,1.3,e=>{e.race?kill(e,null,'nature'):e.dead=true});for(let k=0;k<8;k++)addPart(x,y,'spark')}
 function stepWeather(){
   for(const w of weathers){w.ttl--;const n=Math.ceil(w.r*w.r*.25);
@@ -1141,7 +1144,7 @@ function natural(){const n=Math.max(6,Math.round(N/400*Math.min(F,3)));for(let k
   else if(t===T.ICE&&!G.cold&&R()<.02)setTile(i,T.SHALLOW)}}
 
 /* ---------- catastrophes ---------- */
-function quake(x,y,r){fx.push({k:'quake',x,y,r,t0:performance.now(),seed:R()*1e6});shakeT=performance.now();buildGrid();let broken=0;const hitC=new Set();
+function quake(x,y,r){auPlay('rumble',x,y,1);fx.push({k:'quake',x,y,r,t0:performance.now(),seed:R()*1e6});shakeT=performance.now();buildGrid();let broken=0;const hitC=new Set();
   inBrush(x,y,r,(X,Y,i,d)=>{if(R()<.22&&isLand(G.t[i])){G.h[i]=clamp(G.h[i]+rnd(-.06,.14),-.05,1);const nt=biome(G.h[i],G.m[i],G.cold,G.type);if(nt!==G.t[i]&&G.t[i]!==T.LAVA)setTile(i,nt)}});
   for(const c of cities){if(c.dead)continue;for(const b of[...c.buildings]){if(Math.hypot(b.x-x,b.y-y)>r||b.type==='farm')continue;if(R()<(b.type==='hall'?.12:.4)){collapse(c,b);broken++;hitC.add(c);for(let k=0;k<4;k++)addPart(b.x+.5,b.y+.6,'debris',1)}}}
   each(x,y,r,e=>{if(e.race)hit(e,rnd(2,6),null)});
@@ -1211,7 +1214,7 @@ function damageB(c,b,dmg,by,burn){if(!b||b.type==='farm'||c.dead||!c.buildings.i
   if(b.hp<=0){if(b.type==='hall'){b.hp=b.mhp*.35;hallDown(c,b,by);return}collapse(c,b)}}
 function raceStone(r){return{human:'#a59d92',elf:'#6b8a4a',dwarf:'#8a847c',orc:'#7a5636',undead:'#4a4252',alien:'#c9d4de'}[r]||'#888'}
 function collapse(c,b,quiet){fxCollapse(c,b);removeBuilding(c,b,true)}
-function fxCollapse(c,b){if(!S.fx||c.dead)return;const sp=buildingSprite(b,c),[bw,bh]=bSize(b,c);
+function fxCollapse(c,b){auPlay('collapse',b.x+.5,b.y+.8,b.type==='hall'?1:.6);if(!S.fx||c.dead)return;const sp=buildingSprite(b,c),[bw,bh]=bSize(b,c);
   fx.push({k:'fall',sp,x:b.x+.5,y:b.y+1,bw,bh,t0:performance.now(),dir:R()<.5?-1:1});
   const n=Math.min(40,8+bw*bh*7|0),col=raceStone(c.race);
   for(let k=0;k<n;k++){const p=addPart(b.x+.5+rnd(-.4,.4)*bw,b.y+.9,'chunk',.6+bw*.3);if(p)p.c=R()<.3?'#3a2e26':col}
@@ -1242,18 +1245,23 @@ function obstacle(e,gx,gy){const X=Math.floor(e.x),Y=Math.floor(e.y),a=Math.atan
     else if(t===T.MOUNT||t===T.SNOW)k=e.veh?null:'dig';else if(t===T.SHALLOW)k=e.veh?null:'bridge';
     if(k&&da<bd){bd=da;best={i,k}}}
   return best}
-const WORK_T={dig:60,bridge:45,gate:20,breach:9999,fire:14,repair:34,chop:20};
-function startWork(u,ob){u.work={i:ob.i,k:ob.k,t:ob.k==='dig'&&u.race==='dwarf'?22:WORK_T[ob.k]};u.path=null;u.wp=null;u.mv=0;u.stk=0}
+const WORK_T={dig:28,bridge:20,gate:10,breach:9999,fire:14,repair:34,chop:20};
+function startWork(u,ob){const own=u.city||u.king;
+  if(own&&(ob.k==='dig'||ob.k==='bridge')){const pj=own.proj;
+    if(pj&&pj.i!==ob.i&&tick-pj.t<260&&(G.t[pj.i]===T.SHALLOW||G.t[pj.i]===T.MOUNT||G.t[pj.i]===T.SNOW)){const px=pj.i%W+.5,py=((pj.i/W)|0)+.5;if(Math.hypot(px-u.x,py-u.y)<14){u.tx=px;u.ty=py;u.stk=0;u.th='think';u.thT=tick+60;return}}
+    const nb=(own.nBuilt||0);if(nb>=(ob.k==='bridge'?24:30)){u.stk=4;return}
+    own.proj={i:ob.i,t:tick}}
+  u.work={i:ob.i,k:ob.k,t:ob.k==='dig'&&u.race==='dwarf'?12:WORK_T[ob.k]};u.path=null;u.wp=null;u.mv=0;u.stk=0}
 function unstick(e){e.path=null;e.wp=null;const X=Math.floor(e.x),Y=Math.floor(e.y);
   if(!walkable(X,Y,e)){hopOut(e);return}
   const gx=e.sp?e.tx:e.tx0??e.tx,gy=e.sp?e.ty:e.ty0??e.ty;const p=findPath(e,gx,gy),reach=plast;
   if(e.sp){if(reach<8||e.stk>=4)hopOut(e);else{const S_=SPECIES[e.sp];wander(e,e.x,e.y,7,S_.pref)}if(e.stk>=4)e.stk=0;return}
-  if(p&&p.length&&e.stk<3){e.path=p;e.pi=0;e.pgoal=e.tx*7919+e.ty;e.tx=gx;e.ty=gy;return}
+  if(p&&p.length>2&&e.stk<3){e.path=p;e.pi=0;e.pgoal=e.tx*7919+e.ty;e.tx=gx;e.ty=gy;return}
   if(e.race&&!e.fly){const ob=obstacle(e,gx,gy);if(ob&&(!e.veh||ob.k==='breach')){startWork(e,ob);return}}
   if(e.stk>=4){e.tgt=null;e.js=0;e.ff=null;e.rep=null;if(reach<6)hopOut(e);else wander(e,e.x,e.y,5,RACES[e.race]?RACES[e.race].pref:null);e.stk=0;e.th='think';e.thT=tick+120}}
 function stuckCheck(e){if(e.fly)return;const X=Math.floor(e.x),Y=Math.floor(e.y);if(!walkable(X,Y,e)&&!(e.sp&&e.dom)){hopOut(e);return}
-  const want=e.wt>tick-20,m=Math.hypot(e.x-(e.lx??-99),e.y-(e.ly??-99));e.lx=e.x;e.ly=e.y;
-  if(!want||m>Math.min(.35,MV*.6)){e.stk=0;return}e.stk=(e.stk||0)+1;if(e.stk>=2)unstick(e)}
+  const want=e.wt>tick-12,m=Math.hypot(e.x-(e.lx??-99),e.y-(e.ly??-99));e.lx=e.x;e.ly=e.y;
+  if(!want||m>Math.min(.28,MV*.45)){e.stk=0;return}e.stk=(e.stk||0)+1;if(e.stk>=2)unstick(e)}
 function workStep(u){const w=u.work,i=w.i,x=i%W,y=(i/W)|0;
   const d=Math.hypot(x+.5-u.x,y+.5-u.y);if(d>1.9){u.tx=x+.5;u.ty=y+.5;if(go(u,.22)&&Math.hypot(x+.5-u.x,y+.5-u.y)>1.9)u.work=null;return}
   u.mv=0;u.dir=x+.5>u.x?1:-1;if((tick+u.id)%6===0)u.swing=2;
@@ -1261,8 +1269,10 @@ function workStep(u){const w=u.work,i=w.i,x=i%W,y=(i/W)|0;
       if(wp.range&&(wp.proj==='stone'||wp.proj==='shell'||wp.proj==='bomb'||wp.proj==='ball'))projs.push({k:wp.proj,x0:u.x,y0:u.y-.4,x1:x+.5,y1:y+.5,t0:tick,dur:Math.max(1,Math.round(d/(PSPEED[wp.proj]||1.5))),dmg,splash:wp.splash||0,chain:0,by:u,tgt:null,wall:i});
       else hitWall(i,dmg*.5,u);u.cd=wp.cd||6;u.swing=3}return}
   if(S.fx&&(tick+u.id)%8===0)addPart(x+.5+rnd(-.3,.3),y+.6,w.k==='bridge'?'chunk':w.k==='fire'?'steam':'dust',.4);
+  if((tick+u.id)%9===0)auPlay(w.k==='dig'?'pick':w.k==='repair'||w.k==='bridge'||w.k==='gate'?'chop':'pick',x+.5,y+.5,.45);
   if(--w.t>0)return;u.work=null;const c=u.city;
-  if(w.k==='dig'){if(G.t[i]===T.MOUNT||G.t[i]===T.SNOW){setTile(i,T.HILLS);if(c)c.res.stone+=1;terrDirty=true;if(S.fx)for(let k=0;k<6;k++){const p=addPart(x+.5,y+.6,'chunk',.6);if(p)p.c='#7b7169'}
+  const own=u.city||u.king;if(own&&(w.k==='dig'||w.k==='bridge')){own.nBuilt=(own.nBuilt||0)+1;if(own.proj&&own.proj.i===i)own.proj=null}
+  if(w.k==='dig'){auPlay('collapse',x+.5,y+.5,.5);if(G.t[i]===T.MOUNT||G.t[i]===T.SNOW){setTile(i,T.HILLS);if(c)c.res.stone+=1;terrDirty=true;if(S.fx)for(let k=0;k<6;k++){const p=addPart(x+.5,y+.6,'chunk',.6);if(p)p.c='#7b7169'}
       if(c&&(!c.digLog||year-c.digLog>8)){c.digLog=year;logEv(`Жители города ${c.name} прорубили проход в горах`,'minor',x,y)}}}
   else if(w.k==='bridge'){if(G.t[i]===T.SHALLOW){setTile(i,T.BRIDGE);if(c&&c.res.wood>1)c.res.wood-=1;terrDirty=true;if(c&&(!c.brLog||year-c.brLog>8)){c.brLog=year;logEv(`Жители города ${c.name} построили мост`,'minor',x,y)}}}
   else if(w.k==='gate'){if(wallT[i]===1){wallT[i]=2;const o=cityOfTile(i);if(o)o.gates.push({x:x+.5,y:y+.5})}}
@@ -1272,7 +1282,7 @@ function workStep(u){const w=u.work,i=w.i,x=i%W,y=(i/W)|0;
     else if(w.wall!=null&&(wallT[w.wall]===3||wallT[w.wall]===4)){wallT[w.wall]=wallT[w.wall]===4?2:1;ensureWallHp();wallHp[w.wall]=o&&o.race==='dwarf'?100:WALLHP;
       for(const e of units)if(!e.dead&&!e.fly&&Math.floor(e.x)+Math.floor(e.y)*W===w.wall)hopOut(e)}u.rep=null}
   else if(w.k==='chop'){if(G.t[i]===T.FOREST)chopTree(i,u)}}
-function chopTree(i,u){setTile(i,T.GRASS);terrDirty=true;if(u&&u.city)u.city.res.wood+=1;if(S.fx)fx.push({k:'treefall',x:i%W+.5,y:((i/W)|0)+.9,t0:performance.now(),dir:u&&u.dir||1,cold:G.cold})}
+function chopTree(i,u){auPlay('treefall',i%W+.5,((i/W)|0)+.5,.6);setTile(i,T.GRASS);terrDirty=true;if(u&&u.city)u.city.res.wood+=1;if(S.fx)fx.push({k:'treefall',x:i%W+.5,y:((i/W)|0)+.9,t0:performance.now(),dir:u&&u.dir||1,cold:G.cold})}
 
 /* ---------- город: тревога, пожары, ремонт ---------- */
 function cityScan(){
@@ -1296,7 +1306,7 @@ function brain(u,c,spd){
     if(Math.hypot(u.x-c.x,u.y-c.y-1)<1.6){u.mv=0;u.hp=Math.min(u.mhp,u.hp+.35);if(S.fx&&(tick+u.id)%20===0)addPart(u.x,u.y-1,'heal');if(u.hp>=u.mhp*.8)u.hurtT=0}else{u.tx=c.x+rnd(-.6,.6);u.ty=c.y+1;go(u,spd*1.25)}return true}
   // тревога
   if(c.alarm&&c.alarmU&&!c.alarmU.dead){if(canFight(u)){u.tgt=c.alarmU;u.th=c.beast?'beast':'defend';return false}
-    if(u.age>=ADULT){u.th='hide';const hx=c.x+((u.id%5)-2)*.35,hy=c.y+1+((u.id>>2)%3)*.3;if(Math.hypot(u.x-hx,u.y-hy)>.6){u.tx=hx;u.ty=hy;go(u,spd*1.4)}else u.mv=0;return true}}
+    if(u.age>=ADULT){u.th='hide';const ha=u.id*2.39996,hr=.8+(u.id%5)*Math.max(.3,c.R*.12),hx=c.x+Math.cos(ha)*hr,hy=c.y+.6+Math.sin(ha)*hr*.7;if(Math.hypot(u.x-hx,u.y-hy)>.6){u.tx=hx;u.ty=hy;go(u,spd*1.4)}else u.mv=0;return true}}
   // тушить пожар
   if(c.fireT&&u.age>=ADULT&&u.age<u.life*.85&&(u.ff||c.ffN<6)&&u.job!=='scout'&&u.job!=='guard'){if(!u.ff){c.ffN++;u.ff=c.fireT}const f=u.ff;
     if(f.b&&!(f.b.burn>0)&&!fire[f.i]||!f.b&&!fire[f.i]){u.ff=null;return false}u.th='fire';
@@ -1372,7 +1382,7 @@ function cultCity(c){const k=c.king,cl=k.cult||0;if(!cl||c.race==='undead'&&cl<2
   // космос — люди после последней эпохи
   if(c.race==='human'&&k.era>=5&&cl>=3&&k.capital===c&&c.level>=4&&!hasB(c,'cosmo')&&c.res.iron>=40&&c.res.gold>=30){if(addBuilding(c,'cosmo')){c.res.iron-=40;c.res.gold-=30;logEv(`«${k.name}» построили космодром в городе ${c.name}`,'era',c.x,c.y)}}
   if(hasB(c,'cosmo')&&R()<.18){const b=c.buildings.find(b=>b.type==='cosmo');k.space=(k.space||0)+1;
-    if(S.fx)fx.push({k:'rocket',x:b.x+.5,y:b.y+1,t0:performance.now()});
+    auPlay('rocket',b.x+.5,b.y,.8);if(S.fx)fx.push({k:'rocket',x:b.x+.5,y:b.y+1,t0:performance.now()});
     const M=['отправили первый спутник','отправили первого человека в космос','высадились на Луне','построили космическую станцию','отправили экспедицию на Марс','основали базу на Марсе','запустили корабль к далёким звёздам'];
     const m=M[Math.min(M.length-1,k.space-1)];if(k.space<=M.length||R()<.1)logEv(`«${k.name}» ${m}!`,'era',c.x,c.y);c.joy=Math.max(c.joy,4)}}
 
@@ -1751,7 +1761,7 @@ function addPart(x,y,k,s=1){if(!S.fx&&k!=='levelup')return;if(parts.length>2600)
   else if(k==='heal'){p.vz=.6;p.max=1}else if(k==='talk'){p.vz=.25;p.max=1.3}else if(k==='heart'){p.vz=.5;p.max=1.4}
   else if(k==='body'){p.vz=rnd(3,5);p.max=1.6;p.r=0;p.vr=rnd(-10,10)}
   parts.push(p);return p}
-function boom(x,y,s){if(s>=.6&&S.fx){fx.push({k:'ring',x,y,r:s*1.5,t0:performance.now()});if(decor.length<600)decor.push({x:Math.floor(x),y:Math.floor(y),t:year,k:'scorch',v:R(),s:Math.min(2.5,s)})}addPart(x,y,'flash');for(let k=0;k<6+s*8;k++)addPart(x+rnd(-.3,.3)*s,y+rnd(-.3,.3)*s,'fireball',s);for(let k=0;k<4+s*4;k++)addPart(x,y,'debris',s);for(let k=0;k<3+s*3;k++)addPart(x+rnd(-.5,.5)*s,y,'smoke',s*1.2)}
+function boom(x,y,s){auPlay('boom',x,y,Math.min(1,.25+s*.4));if(s>=.6&&S.fx){fx.push({k:'ring',x,y,r:s*1.5,t0:performance.now()});if(decor.length<600)decor.push({x:Math.floor(x),y:Math.floor(y),t:year,k:'scorch',v:R(),s:Math.min(2.5,s)})}addPart(x,y,'flash');for(let k=0;k<6+s*8;k++)addPart(x+rnd(-.3,.3)*s,y+rnd(-.3,.3)*s,'fireball',s);for(let k=0;k<4+s*4;k++)addPart(x,y,'debris',s);for(let k=0;k<3+s*3;k++)addPart(x+rnd(-.5,.5)*s,y,'smoke',s*1.2)}
 function updParts(dt){for(const p of parts){p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.k==='debris'||p.k==='spark'||p.k==='chunk'||p.k==='body'){p.vz-=9*dt;if(p.vr&&p.z>0)p.r+=p.vr*dt;if(p.z<0){p.z=0;p.vz*=p.k==='body'?-.2:-.35;p.vx*=.5;p.vy*=.5;if(p.vr)p.vr*=.5}}if(p.k==='smoke')p.s+=dt*.25;else if(p.k==='cloud')p.s+=dt*.3;else if(p.k==='steam')p.s+=dt*.2}
   parts=parts.filter(p=>p.life<p.max)}
 
@@ -1999,7 +2009,7 @@ function show(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));i
 $$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 function syncSettings(){$$('[data-set]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(S[g.dataset.set])===b.dataset.v)))}
 $$('[data-set] button').forEach(b=>b.onclick=()=>{S[b.parentNode.dataset.set]=+b.dataset.v;saveS();syncSettings();applyUI()});
-function applyUI(){document.documentElement.style.fontSize=(15*S.ui)+'px';$$('.tool').forEach(t=>t.style.width=82*S.ui+'px')}
+function applyUI(){auApply();document.documentElement.style.fontSize=(15*S.ui)+'px';$$('.tool').forEach(t=>t.style.width=82*S.ui+'px')}
 
 let selSize='m',selType='cont',seed=ri(1,999999),startPop=0;
 $$('#sizeSeg button').forEach(b=>b.onclick=()=>{selSize=b.dataset.v;$$('#sizeSeg button').forEach(x=>x.classList.toggle('on',x===b));buildMapSel()});
@@ -2253,10 +2263,104 @@ function loop(now){const dt=Math.min(.1,(now-lt)/1000);lt=now;
     const pan=400/cam.z*dt;if(keys.w||keys.arrowup)cam.y-=pan;if(keys.s||keys.arrowdown)cam.y+=pan;if(keys.a||keys.arrowleft)cam.x-=pan;if(keys.d||keys.arrowright)cam.x+=pan;clampCam();
     const sp=SPEEDS[speedIx];acc+=dt*sp.tps;let n=0;const t0=performance.now();
     while(acc>=1&&n<6){step(sp.m/sp.tps);acc--;n++;if(performance.now()-t0>24)break}if(acc>3)acc=0;accFrac=sp.tps?acc:0;
-    updParts(dt);render(dt);hudT+=dt;if(hudT>.5){updateHUD();hudT=0}}
+    updParts(dt);render(dt);AU.t+=dt;if(AU.t>.25){AU.t=0;auUpdate()}hudT+=dt;if(hudT>.5){updateHUD();hudT=0}}
+  else{AU.t+=dt;if(AU.t>.5){AU.t=0;auQuiet()}}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);syncSettings();applyUI();
 window.__god={get dstat(){return dstat},inWall(){let s=0;for(const u of units){if(u.dead||u.fly)continue;const x=u.x|0,y=u.y|0;if(x>=0&&y>=0&&x<G.W&&y<G.H&&wallT[y*G.W+x]===1)s++}return s},get animals(){return animals},get wear(){return wear},get pd(){return pathDirty},get units(){return units},get cities(){return cities},get kings(){return kings},get year(){return year},get logs(){return logs},step:(m)=>step(m||1),applyTool:(id,x,y)=>{tool=TOOLS.find(t=>t.id===id);applyTool(x,y,true)},cam,pickAt,openCard,setSpeed:i=>{speedIx=i;syncSpeed()}};
+
+/* ================= v1.6: звуки мира и спокойная музыка ================= */
+if(S.music==null)S.music=1;if(S.sfx==null)S.sfx=1;
+var AU={ctx:null,mus:null,sfx:null,lp:null,rev:null,noise:null,beds:{},mood:0,warT:0,lastK:{},voices:0,near:0,t:0,nc:0,nn:0,nd:0,chord:0};
+function auNoise(c,sec){const b=c.createBuffer(1,c.sampleRate*sec,c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=l*.6+w*.4;d[i]=l}return b}
+function auImpulse(c,sec,decay){const n=c.sampleRate*sec,b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}return b}
+function auInit(){if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;let c;try{c=new AC()}catch(e){return}AU.ctx=c;
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=4;comp.connect(c.destination);
+  AU.rev=c.createConvolver();AU.rev.buffer=auImpulse(c,3.5,2.4);const rg=c.createGain();rg.gain.value=.5;AU.rev.connect(rg);rg.connect(comp);
+  AU.mus=c.createGain();AU.mus.gain.value=0;AU.mus.connect(comp);const mr=c.createGain();mr.gain.value=.9;AU.mus.connect(mr);mr.connect(AU.rev);
+  AU.sfx=c.createGain();AU.sfx.gain.value=0;AU.lp=c.createBiquadFilter();AU.lp.type='lowpass';AU.lp.frequency.value=2500;AU.sfx.connect(AU.lp);AU.lp.connect(comp);
+  const sr=c.createGain();sr.gain.value=.25;AU.lp.connect(sr);sr.connect(AU.rev);
+  AU.noise=auNoise(c,3);
+  const bed=(type,f,q,lfo)=>{const s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;s.playbackRate.value=.7+Math.random()*.6;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
+    const g=c.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(AU.sfx);if(lfo){const o=c.createOscillator(),og=c.createGain();o.frequency.value=lfo[0];og.gain.value=lfo[1];o.connect(og);og.connect(fl.frequency);o.start()}s.start();return g};
+  AU.beds={wind:bed('lowpass',380,.7,[.06,220]),fire:bed('bandpass',1500,.5,[3.3,500]),rain:bed('highpass',1800,.3),sea:bed('lowpass',420,.6,[.11,160]),rumble:bed('lowpass',110,1.2,[.4,40]),battle:bed('bandpass',800,.8,[1.7,300])};
+  auApply();setInterval(musicTick,250)}
+function auApply(){if(!AU||!AU.ctx)return;const t=AU.ctx.currentTime;AU.mus.gain.setTargetAtTime(S.music?.32:0,t,.8);AU.sfx.gain.setTargetAtTime(S.sfx?.9:0,t,.4);const b=$('#sBtn');if(b)b.textContent=S.music||S.sfx?'🔊':'🔇'}
+addEventListener('pointerdown',auInit);addEventListener('keydown',auInit);
+
+/* ---------- видимость точки и удалённость камеры ---------- */
+function auVis(x,y,soft){const hw=innerWidth/2/cam.z,hh_=innerHeight/2/cam.z,dx=Math.max(0,Math.abs(x-cam.x)-hw),dy=Math.max(0,Math.abs(y-cam.y)-hh_);if(!dx&&!dy)return 1;
+  const d=Math.hypot(dx,dy)/Math.max(hw,hh_)*(soft?1:2.2);return Math.max(0,1-d)}
+function auNear(){return clamp((cam.z-3)/30,0,1)}
+
+/* ---------- короткие звуки ---------- */
+const AU_GAP={chop:90,pick:90,clang:70,shot:60,bow:80,laser:90,magic:120,boom:120,thunder:400,collapse:300,treefall:250,rocket:2000,chime:600,rumble:1500};
+function auPlay(k,x,y,vol=1){if(!AU||!AU.ctx||!S.sfx||AU.ctx.state!=='running'||!G)return;const now=performance.now();if(now-(AU.lastK[k]||0)<(AU_GAP[k]||80))return;if(AU.voices>26)return;
+  const far=k==='thunder'||k==='boom'||k==='rocket'||k==='rumble';const v0=x==null?1:auVis(x,y,far);if(v0<.04)return;
+  const near=auNear();let v=vol*v0*(far?.55+.45*near:.25+.75*near);if(v<.02)return;AU.lastK[k]=now;
+  const c=AU.ctx,t=c.currentTime+.01,out=c.createGain();out.gain.value=v;out.connect(AU.sfx);AU.voices++;setTimeout(()=>{AU.voices--;try{out.disconnect()}catch(e){}},3500);
+  const pan=c.createStereoPanner?c.createStereoPanner():null;if(pan&&x!=null){pan.pan.value=clamp((x-cam.x)*cam.z/(innerWidth/2),-1,1)*.7;pan.connect(out)}const O=pan||out;
+  const noise=(dur,type,f0,f1,g0,q=1,at=0)=>{const s=c.createBufferSource();s.buffer=AU.noise;s.playbackRate.value=.8+Math.random()*.4;const fl=c.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f0,t+at);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+at+dur);
+    const g=c.createGain();g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(g0,t+at+.008);g.gain.exponentialRampToValueAtTime(.0001,t+at+dur);s.connect(fl);fl.connect(g);g.connect(O);s.start(t+at,Math.random()*2);s.stop(t+at+dur+.05)};
+  const tone=(type,f0,f1,dur,g0,at=0)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t+at);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+at+dur);const g=c.createGain();g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(g0,t+at+.01);g.gain.exponentialRampToValueAtTime(.0001,t+at+dur);o.connect(g);g.connect(O);o.start(t+at);o.stop(t+at+dur+.05)};
+  switch(k){
+    case'chop':noise(.09,'bandpass',700+Math.random()*200,0,.5,4);tone('sine',190,120,.1,.35);break;
+    case'pick':noise(.06,'bandpass',2400,0,.35,6);tone('triangle',900+Math.random()*300,600,.08,.12);break;
+    case'treefall':noise(.7,'bandpass',500,180,.18,3);tone('sawtooth',260,110,.6,.03);noise(.35,'lowpass',260,80,.6,1,.62);break;
+    case'clang':tone('sine',1150+Math.random()*250,0,.18,.12);tone('sine',1780+Math.random()*300,0,.12,.07);noise(.03,'highpass',3000,0,.2);break;
+    case'shot':noise(.09,'bandpass',1400,300,.55,.8);tone('sine',140,60,.08,.2);break;
+    case'bow':noise(.14,'bandpass',2600,900,.12,2);break;
+    case'laser':tone('square',1800,300,.16,.05);tone('sine',2400,500,.14,.06);break;
+    case'magic':tone('sine',600,1400,.35,.07);tone('triangle',900,2100,.3,.04,.03);noise(.3,'highpass',4000,0,.04);break;
+    case'boom':noise(1.3,'lowpass',1400,90,.9,.7);tone('sine',75,32,.9,.6);break;
+    case'collapse':noise(1.6,'lowpass',700,120,.6,.8);for(let i=0;i<6;i++)noise(.06,'bandpass',900+Math.random()*900,0,.25,3,.2+Math.random()*1.1);break;
+    case'thunder':noise(.18,'highpass',2200,0,.6,.5);noise(3,'lowpass',260,60,.8,.8,.12);noise(2.2,'lowpass',140,50,.6,1,.5);break;
+    case'rumble':noise(2.6,'lowpass',160,50,.8,1);tone('sine',48,36,2.4,.35);break;
+    case'rocket':noise(3.5,'lowpass',300,1600,.45,.6);noise(3.5,'bandpass',900,0,.15,.5);break;
+    case'chime':for(const[f,d]of[[880,1.8],[1320,1.4],[1760,1]])tone('sine',f,0,d,.05);break}}
+
+/* ---------- фоновые звуки по тому, что видно на экране ---------- */
+function auUpdate(){if(!AU.ctx||AU.ctx.state!=='running'||!G)return;const c=AU.ctx,t=c.currentTime,near=auNear();AU.near=near;
+  const hw=innerWidth/2/cam.z,hh_=innerHeight/2/cam.z,x0=cam.x-hw,x1=cam.x+hw,y0=cam.y-hh_,y1=cam.y+hh_,inV=(x,y)=>x>=x0&&x<=x1&&y>=y0&&y<=y1;
+  AU.lp.frequency.setTargetAtTime(600+Math.pow(near,1.4)*9000,t,.5);
+  let fv=0,n=0;for(const i of activeFires){if(++n>4000)break;const x=i%W,y=(i/W)|0;if(inV(x,y))fv++}
+  for(const ct of cities){if(ct.dead||!inV(ct.x,ct.y))continue;for(const b of ct.buildings)if(b.burn>0)fv+=2}
+  let bv=0,modern=0;for(const u of units){if(u.tgt&&!u.dead&&!u.tgt.sp&&inV(u.x,u.y)){bv++;const p=(WEAP[u.weapon]||{}).proj;if(p==='bullet'||p==='shell')modern++}}
+  let rain=0,storm=0;for(const w of weathers){if(w.x+w.r<x0||w.x-w.r>x1||w.y+w.r<y0||w.y-w.r>y1)continue;if(w.k==='rain')rain=1;if(w.k==='storm'){rain=1;storm=1}if(w.k==='snow')storm=Math.max(storm,.4)}
+  let rum=performance.now()-shakeT<2500?1:0,tor=0;for(const e of events){if(!inV(e.x,e.y))continue;if(e.k==='volcano')rum=Math.max(rum,.7);if(e.k==='tornado')tor=1}
+  let wat=0;for(let k=0;k<25;k++){const X=Math.floor(x0+(k%5+.5)*(x1-x0)/5),Y=Math.floor(y0+((k/5|0)+.5)*(y1-y0)/5);if(X>=0&&Y>=0&&X<W&&Y<H&&isWater(G.t[Y*W+X]))wat++}wat/=25;
+  const sm=(g,v)=>g.gain.setTargetAtTime(Math.max(0,v),t,1.2);
+  const fireL=Math.min(1,fv/(4+(1-near)*40));sm(AU.beds.fire,fireL*(.15+.55*near));
+  sm(AU.beds.wind,.05+(1-near)*.12+storm*.15+tor*.35);sm(AU.beds.rain,rain*(.08+.17*near));sm(AU.beds.sea,wat*(.04+.12*near));sm(AU.beds.rumble,rum*.55);
+  const batL=Math.min(1,bv/(5+(1-near)*45));sm(AU.beds.battle,batL*(.03+.07*near));
+  if(fireL>.05&&Math.random()<fireL*.8&&S.sfx){const o=c.createBufferSource();o.buffer=AU.noise;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=2500;const g=c.createGain();const tt=t+Math.random()*.2;g.gain.setValueAtTime(.0001,tt);g.gain.exponentialRampToValueAtTime(.12*fireL*(.3+.7*near),tt+.004);g.gain.exponentialRampToValueAtTime(.0001,tt+.05);o.connect(f);f.connect(g);g.connect(AU.sfx);o.start(tt,Math.random()*2);o.stop(tt+.08)}
+  if(batL>.05&&Math.random()<batL){const u=pick(units);auPlay(modern>bv*.3&&Math.random()<.6?'shot':'clang',cam.x+(Math.random()-.5)*hw,cam.y+(Math.random()-.5)*hh_,.35+batL*.4)}
+  // настроение музыки меняется медленно
+  const warTarget=Math.min(1,batL*1.6+(bv>12?.3:0));AU.mood+=(warTarget-AU.mood)*(warTarget>AU.mood?.025:.012)}
+
+/* ---------- музыка: спокойная, в бою — тревожнее ---------- */
+const mf=m=>440*Math.pow(2,(m-69)/12);
+const CALM_CH=[[50,57,62,66,69],[43,55,59,62,66],[47,54,57,62,66],[45,52,57,59,64],[40,52,55,59,62]];
+const WAR_CH=[[38,50,53,57,62],[34,46,50,53,58],[36,48,52,55,60],[33,45,48,52,57],[31,43,46,50,55]];
+const CALM_SC=[62,64,66,69,71,74,76,78,81],WAR_SC=[62,64,65,67,69,70,72,74,77];
+function musicTick(){const c=AU.ctx;if(!c||c.state!=='running'||!S.music)return;const t=c.currentTime;
+  if(!AU.nc)AU.nc=t+.5,AU.nn=t+3,AU.nd=t+1;
+  if(t>AU.nc-.3){const war=Math.random()<AU.mood,ch=war?pick(WAR_CH):pick(CALM_CH),T0=Math.max(t,AU.nc),dur=9;
+    const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=war?650:1000;fl.connect(AU.mus);
+    for(const m of ch){for(const[type,det,gv]of[['triangle',-4,.028],['sine',5,.035]]){const o=c.createOscillator();o.type=type;o.frequency.value=mf(m);o.detune.value=det;const g=c.createGain();
+        g.gain.setValueAtTime(.0001,T0);g.gain.exponentialRampToValueAtTime(gv,T0+2.8);g.gain.setValueAtTime(gv,T0+dur-3.5);g.gain.exponentialRampToValueAtTime(.0001,T0+dur+1);o.connect(g);g.connect(fl);o.start(T0);o.stop(T0+dur+1.2)}}
+    if(war){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(ch[0]-12);const f2=c.createBiquadFilter();f2.type='lowpass';f2.frequency.value=220;const g=c.createGain();g.gain.setValueAtTime(.0001,T0);g.gain.exponentialRampToValueAtTime(.05*AU.mood,T0+3);g.gain.exponentialRampToValueAtTime(.0001,T0+dur+.5);o.connect(f2);f2.connect(g);g.connect(AU.mus);o.start(T0);o.stop(T0+dur+.7)}
+    AU.nc=T0+dur-1.5}
+  if(t>AU.nn-.3){const T0=Math.max(t,AU.nn),sc=Math.random()<AU.mood?WAR_SC:CALM_SC,m=pick(sc)+(Math.random()<.25?12:0);const o=c.createOscillator();o.type='sine';o.frequency.value=mf(m);const o2=c.createOscillator();o2.type='triangle';o2.frequency.value=mf(m)*2;
+    const g=c.createGain(),g2=c.createGain();g.gain.setValueAtTime(.0001,T0);g.gain.exponentialRampToValueAtTime(.06*(1-AU.mood*.4),T0+.02);g.gain.exponentialRampToValueAtTime(.0001,T0+2.4);g2.gain.value=.15;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(AU.mus);o.start(T0);o2.start(T0);o.stop(T0+2.5);o2.stop(T0+2.5);
+    AU.nn=T0+pick([.8,1.6,1.6,2.4,3.2,4])*(Math.random()<.15?3:1)}
+  if(AU.mood>.06&&t>AU.nd-.3){const T0=Math.max(t,AU.nd),o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(95,T0);o.frequency.exponentialRampToValueAtTime(42,T0+.35);const g=c.createGain();
+    g.gain.setValueAtTime(.0001,T0);g.gain.exponentialRampToValueAtTime(.32*AU.mood,T0+.01);g.gain.exponentialRampToValueAtTime(.0001,T0+.7);o.connect(g);g.connect(AU.mus);o.start(T0);o.stop(T0+.8);
+    AU.nd=T0+pick([1.2,1.2,.6,.6,2.4])}else if(AU.mood<=.06)AU.nd=t+1}
+function auQuiet(){if(!AU.ctx)return;const t=AU.ctx.currentTime;for(const k in AU.beds)AU.beds[k].gain.setTargetAtTime(0,t,.6);AU.mood*=.98}
+
+{const b=$('#sBtn');if(b)b.onclick=()=>{const on=!(S.music||S.sfx);S.music=S.sfx=on?1:0;saveS();syncSettings();auInit();auApply()};auApply()}
 
 }
 </script>
