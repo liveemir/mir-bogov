@@ -3105,16 +3105,16 @@ const ACH=[
  ['a4','alien','🛸','Вторжение','Пришельцы сами вышли из тумана в бой'],['a5','alien','🌀','Похищение','Пришельцы забрали жителя с собой']
 ].map(a=>({id:a[0],r:a[1],ic:a[2],n:a[3],d:a[4],rare:!!a[5]}));
 const ACH_R=[['human','Люди'],['elf','Эльфы'],['undead','Нежить'],['orc','Орки'],['dwarf','Гномы'],['alien','Пришельцы']];
-let ACHD={};try{ACHD=JSON.parse(localStorage.getItem('mb_ach')||'{}')||{}}catch(e){ACHD={}}
+const achD=()=>WEV?(WEV.ach||(WEV.ach={})):{};let achCat=false;
 let achQ=[],achBusy=false;
-function ach(id){if(ACHD[id])return;const a=ACH.find(x=>x.id===id);if(!a)return;ACHD[id]={y:year};try{localStorage.setItem('mb_ach',JSON.stringify(ACHD))}catch(e){}achQ.push(a);achShow();if($('#achv.on'))achRender()}
+function ach(id){if(!G||!WEV)return;const D=achD();if(D[id])return;const a=ACH.find(x=>x.id===id);if(!a)return;D[id]={y:year};achQ.push(a);achShow();if($('#achv.on'))achRender()}
 function achShow(){if(achBusy||!achQ.length)return;achBusy=true;const a=achQ.shift();const d=document.createElement('div');d.id='achT';d.innerHTML=`<span class="ai">${a.ic}</span><span><small>Достижение открыто</small><b>${a.n}</b></span>`;document.body.appendChild(d);
   try{if(typeof auPlay==='function'&&G)auPlay('chime',cam.x,cam.y,1)}catch(e){}setTimeout(()=>{d.classList.add('out');setTimeout(()=>{d.remove();achBusy=false;achShow()},500)},3200)}
 let achRace='human';
-function openAch(r){if(r&&ACH_R.some(x=>x[0]===r))achRace=r;$('#achv').classList.add('on');achRender()}
-function achRender(){const all=ACH.length,got=ACH.filter(a=>ACHD[a.id]).length;$('#achCnt').textContent=`${got} из ${all}`;
-  $('#achTabs').innerHTML=ACH_R.map(([r,n])=>{const L=ACH.filter(a=>a.r===r),g=L.filter(a=>ACHD[a.id]).length;return`<button data-r="${r}" class="${r===achRace?'on':''}">${n} <small>${g}/${L.length}</small></button>`}).join('');
-  $('#achList').innerHTML=ACH.filter(a=>a.r===achRace).map(a=>{const o=ACHD[a.id],hid=a.rare&&!o;return`<div class="ach${o?' on':''}"><span class="ai">${hid?'❔':a.ic}</span><span class="at"><b>${hid?'???':a.n}</b><small>${hid?'Редкое событие. Откроется само, если повезёт':a.d}${o?` · ${o.y} г.`:''}</small></span>${a.rare?'<span class="rr">редкое</span>':''}</div>`}).join('');
+function openAch(r,cat){achCat=!!cat;if(r&&ACH_R.some(x=>x[0]===r))achRace=r;$('#achv').classList.add('on');achRender()}
+function achRender(){const D=achCat?{}:achD(),all=ACH.length,got=ACH.filter(a=>D[a.id]).length;$('#achCnt').textContent=achCat?`Все ${all} достижений · открываются в каждом мире заново`:`В этом мире: ${got} из ${all}`;
+  $('#achTabs').innerHTML=ACH_R.map(([r,n])=>{const L=ACH.filter(a=>a.r===r),g=L.filter(a=>D[a.id]).length;return`<button data-r="${r}" class="${r===achRace?'on':''}">${n} <small>${achCat?L.length:g+'/'+L.length}</small></button>`}).join('');
+  $('#achList').innerHTML=ACH.filter(a=>a.r===achRace).map(a=>{const o=D[a.id],hid=a.rare&&!o&&!achCat;return`<div class="ach${o?' on':achCat?' cat':''}"><span class="ai">${hid?'❔':a.ic}</span><span class="at"><b>${hid?'???':a.n}</b><small>${hid?'Редкое событие. Откроется само, если повезёт':a.d}${o?` · ${o.y} г.`:''}</small></span>${a.rare?'<span class="rr">редкое</span>':''}</div>`}).join('');
   $$('#achTabs button').forEach(b=>b.onclick=()=>{achRace=b.dataset.r;achRender()})}
 {const st=document.createElement('style');st.textContent=`
 #achT{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:80;display:flex;gap:12px;align-items:center;background:linear-gradient(#3b2d0d,#1a1406);border:2px solid #f0c24b;border-radius:16px;padding:9px 16px 9px 12px;box-shadow:0 0 28px #f0c24b88;animation:achIn .5s;pointer-events:none;max-width:92vw}
@@ -3122,18 +3122,18 @@ function achRender(){const all=ACH.length,got=ACH.filter(a=>ACHD[a.id]).length;$
 @keyframes achIn{from{opacity:0;transform:translate(-50%,-20px) scale(.9)}}
 #achv{position:fixed;inset:0;z-index:70;background:#000b;display:none;align-items:center;justify-content:center}#achv.on{display:flex}
 #achv .aw{background:var(--panel);border:2px solid var(--line);border-radius:18px;width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;padding:14px 14px 10px}
-#achv .ah{display:flex;justify-content:space-between;align-items:center;gap:8px}#achv h2{color:var(--gold);font-size:26px}#achCnt{color:var(--mute);font-weight:800}
+#achv .ah{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px}#achv h2{color:var(--gold);font-size:26px}#achCnt{color:var(--mute);font-weight:800}
 #achX{width:38px;height:38px;border-radius:12px;background:var(--panel2);font-size:18px}
-#achTabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 8px;scrollbar-width:none}#achTabs button{flex:none;padding:7px 12px;border-radius:10px;background:var(--panel2);font-weight:800;color:var(--mute)}#achTabs button.on{color:#1b1405;background:var(--gold)}#achTabs small{opacity:.75}
-#achList{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px;padding:2px 2px 8px}
+#achTabs{flex:none;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:10px 0 8px;scrollbar-width:none}#achTabs::-webkit-scrollbar{display:none}#achTabs button{flex:none;white-space:nowrap;line-height:1.25;padding:8px 12px;border-radius:10px;background:var(--panel2);font-weight:800;color:var(--mute)}#achTabs button.on{color:#1b1405;background:var(--gold)}#achTabs small{opacity:.75}
+#achList{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px;padding:2px 2px 8px}
 .ach{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--panel2);opacity:.38;border:1px solid transparent}
 .ach .ai{font-size:28px;filter:grayscale(1)}.ach .at{flex:1;min-width:0}.ach b{display:block;font-size:15px}.ach small{color:var(--mute);font-size:12.5px}.ach .rr{font-size:10.5px;font-weight:800;color:#d8b0ff;border:1px solid #d8b0ff66;border-radius:8px;padding:2px 6px;align-self:flex-start}
-.ach.on{opacity:1;border-color:#f0c24b;background:linear-gradient(135deg,#2c3a24,#2a2410);animation:achGlow 2.6s ease-in-out infinite}.ach.on .ai{filter:none;text-shadow:0 0 12px #ffe08a}.ach.on b{color:#ffe08a}
+.ach.cat{opacity:1}.ach.cat .ai{filter:none}.ach.on{opacity:1;border-color:#f0c24b;background:linear-gradient(135deg,#2c3a24,#2a2410);animation:achGlow 2.6s ease-in-out infinite}.ach.on .ai{filter:none;text-shadow:0 0 12px #ffe08a}.ach.on b{color:#ffe08a}
 @keyframes achGlow{0%,100%{box-shadow:0 0 8px #f0c24b44,inset 0 0 10px #f0c24b18}50%{box-shadow:0 0 20px #f0c24b99,inset 0 0 16px #f0c24b33}}
 #pop span[data-r]{cursor:pointer}`;document.head.appendChild(st);
   const d=document.createElement('div');d.id='achv';d.innerHTML=`<div class="aw"><div class="ah"><div><h2>Достижения</h2><span id="achCnt"></span></div><button id="achX">✕</button></div><div id="achTabs"></div><div id="achList"></div></div>`;document.body.appendChild(d);
   d.onclick=e=>{if(e.target===d)d.classList.remove('on')};$('#achX').onclick=()=>d.classList.remove('on');
-  const lb=$('#loreBtn');if(lb){const b=document.createElement('button');b.className='mbtn alt';b.id='achBtn';b.textContent='Достижения';lb.after(b);b.onclick=()=>openAch()}
+  const lb=$('#loreBtn');if(lb){const b=document.createElement('button');b.className='mbtn alt';b.id='achBtn';b.textContent='Достижения';lb.after(b);b.onclick=()=>openAch(null,true)}
   $('#pop').addEventListener('click',e=>{const s=e.target.closest('span[data-r]');if(s){e.stopImmediatePropagation();openAch(s.dataset.r)}},true)}
 
 /* ---------- обёртки ---------- */
@@ -3279,7 +3279,7 @@ function drawV21(ctx,z,vis,time){const t=performance.now();
   // аура магов
   if(z>=6)for(const u of units){if(u.dead||u.hid||!(MAGEW.has(u.weapon)||u.weapon==='shaman'||u.umage)||!vis(u.x,u.y))continue;const p=w2s(u.x,u.y),col=u.umage?'rgba(180,110,255,':u.weapon==='shaman'?(Math.sin(time*3+u.id)>0?'rgba(120,230,90,':'rgba(150,70,220,'):u.weapon==='lightmage'?'rgba(255,240,160,':'rgba(160,220,255,';
     const r=z*(u.bright?1.1:.7);const g=ctx.createRadialGradient(p.x,p.y-z*.4,0,p.x,p.y-z*.4,r);g.addColorStop(0,col+'.35)');g.addColorStop(1,col+'0)');ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-z*.4-r,r*2,r*2)}}
-window.__v21=()=>({ACHD,WEV,kings,pacts,UTHREAT,CORPSES,cities,units});
+window.__v21=()=>({ACHD:achD(),WEV,kings,pacts,UTHREAT,CORPSES,cities,units});
 
 /* ================= 2.1: облик машин гномов, новый лор и новые картины ================= */
 {const _dv=drawVehicle;drawVehicle=function(u,X,Y,s,t){const w=u.weapon;
@@ -3424,6 +3424,9 @@ async function openSaves(mode){const p=$('#savePanel');p.style.display='flex';co
 {const c=$('#saveClose');if(c)c.onclick=()=>$('#savePanel').style.display='none';const sb=$('#svBtn');if(sb)sb.onclick=()=>openSaves('game');const lb=$('#loadBtn');if(lb)lb.onclick=()=>{auInit();openSaves('load')}}
 let autoT=0;function autoSave(){if(!G||year-autoT<50||year<5)return;autoT=year;saveWorld('auto').catch(()=>{})}
 window.__save={saveWorld,loadWorld,worldSnapshot,worldRestore};
+/* 2.1: при выходе в главное меню мир сохраняется в слот «Автосохранение»; новый мир — новый пул достижений */
+{const b=$('#toMenu'),old=b.onclick;b.onclick=e=>{if(G&&year>=1)saveWorld('auto').then(()=>toast('Мир сохранён')).catch(()=>{});old(e)}}
+{const _sg=startGame;startGame=function(...a){CORPSES=[];BAT.clear();deadT=-999;achQ=[];return _sg(...a)}}
 
 }
 </script>
