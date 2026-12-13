@@ -123,12 +123,13 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
 <section id="mapsel" class="screen dlg">
   <div class="card">
     <h2>Выбор мира</h2>
-    <div class="lab">Размер</div>
-    <div class="seg" id="sizeSeg"><button data-v="s">Маленький</button><button data-v="m" class="on">Средний</button><button data-v="l">Большой</button></div>
-    <div class="lab" style="margin-top:12px">Тип мира</div>
-    <div class="maps" id="maps"></div>
-    <div class="lab" style="margin-top:4px">Жители при старте</div><div class="seg" id="popSeg"><button data-v="0" class="on">Пустой мир</button><button data-v="1">Заселить народы и зверей</button></div>
-    <div class="acts">
+    <div class="lab o1">Размер</div>
+    <div class="seg o2" id="sizeSeg"><button data-v="s">Маленький</button><button data-v="m" class="on">Средний</button><button data-v="l">Большой</button></div>
+    <div class="lab o7" style="margin-top:12px">Тип мира</div>
+    <div class="maps o8" id="maps"></div>
+    <div class="lab o3" style="margin-top:4px">Жители при старте</div><div class="seg o4" id="popSeg"><button data-v="0" class="on">Пустой мир</button><button data-v="1">Заселить народы и зверей</button></div>
+    <div class="lab o5" style="margin-top:10px">Времена года, день и ночь</div><div class="seg o5b" id="seasSeg"><button data-v="0" class="on">Выключены</button><button data-v="1">Включены</button></div>
+    <div class="acts o6">
       <div style="display:flex;gap:8px"><button class="back" data-go="menu" style="margin:0">Назад</button><button class="back" id="reroll" style="margin:0">Другой мир</button></div>
       <button class="go" id="create">Создать мир</button>
     </div>
@@ -187,7 +188,35 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
 .ev{padding:6px 4px;border-bottom:1px solid var(--line);font-size:13.5px}
 .ev s{text-decoration:none;color:var(--mute);margin-right:6px}
 .ev.war{color:#ffb3a8}.ev.era{color:#ffe08a}.ev.nuke{color:#c9ff9a}.ev.city{color:#cfe8ff}.ev.peace{color:#b8f0c0}.ev.minor{color:#c5ccc3}
-@media(max-width:600px){#toasts{top:126px}.pop{order:9;width:100%}#side{top:120px}}
+@media(max-width:600px){#side{top:56px}}
+.tabs .ti{display:none}#panelH{display:none}#drawer{display:none}
+@media(max-width:700px){
+ .top{flex-wrap:nowrap;gap:5px;padding:6px;padding-top:max(6px,env(safe-area-inset-top))}
+ .top #kBtn,.top #lBtn,.top #hBtn,.top #svBtn,.top #sBtn{display:none}
+ .top .ib{height:34px;min-width:34px;padding:0 8px;font-size:14px}.top .pill{padding:4px 8px;font-size:13px}
+ #year{flex:none}#seasonI{font-size:12px!important;padding:0 2px!important}
+ .spd{padding:3px!important;gap:3px!important;margin-left:auto}.spd button{display:none;padding:4px 9px}.spd button[data-s="0"],.spd button.on{display:block}
+ .pop{position:fixed;left:6px;top:calc(48px + env(safe-area-inset-top));flex-direction:column;gap:3px!important;background:none!important;border:0!important;padding:0!important;font-size:11px;align-items:flex-start;width:auto}
+ .pop span{background:#0d1712cc;border-radius:8px;padding:2px 7px;font-weight:800}.pop span:nth-child(n+4){display:none}.pop.open span{display:block}
+ .pop::after{content:'▾ все';background:#0d1712cc;border-radius:8px;padding:2px 7px;font-weight:800;font-size:11px}.pop.open::after{content:'▴ свернуть'}
+ #toasts{left:auto;right:6px;top:calc(48px + env(safe-area-inset-top));transform:none;width:min(220px,58vw);align-items:flex-end;gap:4px}
+ #toasts div{padding:4px 8px;font-size:11.5px;border-radius:8px;text-align:left;border-width:0 0 0 3px;font-weight:700;background:#0d1712dd}
+ #toasts div:nth-child(n+3){display:none}
+ .bottom{padding:4px 6px;padding-bottom:max(6px,env(safe-area-inset-bottom));transition:transform .25s}.bottom.hid{transform:translateY(calc(100% - 4px))}
+ #panelH{display:block;position:absolute;left:50%;transform:translateX(-50%);top:-18px;width:64px;height:18px;border-radius:10px 10px 0 0;background:#0d1712f2;border:1px solid var(--line);border-bottom:0;font-size:12px;line-height:14px}
+ .hint{position:absolute;right:6px;bottom:calc(100% + 8px);min-height:0}.hint #hint{display:none}.brush{flex-direction:column}.brush button{width:34px;height:34px;border-radius:50%}
+ .tabs button{padding:4px 9px}.tabs .ti{display:inline;font-size:17px}.tabs .tn{display:none}
+ .tool{width:60px;padding:3px 1px 4px;font-size:10px;border-radius:10px}.tool canvas{width:26px;height:26px}.tools{padding:4px 0 0}
+ #side{top:0;right:0;bottom:0;left:0;width:auto;border-radius:0;z-index:20}
+ #drawer.on{display:block;position:absolute;inset:0;background:#0007;z-index:30}
+ #drawer .dwin{position:absolute;left:0;top:0;bottom:0;width:min(270px,80vw);background:#101a15f8;border-right:1px solid var(--line);padding:calc(16px + env(safe-area-inset-top)) 12px 12px;overflow:auto}
+ #drawer h4{color:var(--gold);font-size:20px;margin:6px 4px 12px}#drawer .di{display:block;width:100%;text-align:left;padding:12px;border-radius:12px;font-weight:800;font-size:15px;margin:3px 0;background:#ffffff08}
+ #drawer .dsnd{padding:8px 4px}#drawer .dv{display:flex;gap:8px;align-items:center;margin:6px 0}#drawer .dv .ib{min-width:116px;font-size:13px}#drawer input{flex:1}
+ #mapsel .card{display:flex;flex-direction:column;max-height:100vh;overflow:auto;padding:14px}
+ #mapsel .o1{order:1}#mapsel .o2{order:2}#mapsel .o3{order:3}#mapsel .o4{order:4}#mapsel .o5{order:5}#mapsel .o5b{order:5}#mapsel .o6{order:6;margin:10px 0}#mapsel .o7{order:7}#mapsel .o8{order:8}
+ #mapsel .maps{grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+ #mapsel .acts{flex-direction:column-reverse;gap:8px}#mapsel .acts .go{width:100%}
+}
 </style>
 <section id="game" class="screen">
   <canvas id="cv"></canvas>
@@ -631,7 +660,7 @@ function kill(u,by,cause){if(u.dead)return;if(u.race==='undead'&&(cause==='old'|
   if(by&&by.race==='undead'&&u.race!=='undead'&&!u.veh&&R()<.5){const z=spawnUnit('undead',u.x,u.y,20,by.city||null);if(!by.city)z.king=by.king}
   else if(cause!=='war'&&cause!=='nature'&&u.city&&!u.city.dead&&u.race!=='undead'&&!u.veh)addGrave(u.city);
   if(u.veh)boom(u.x,u.y,.9)}
-function hit(t,dmg,by){if(t.dead)return;dmg*=undeadMul(by)*vsUndead(t,by);
+function hit(t,dmg,by){if(t.dead)return;dmg*=undeadMul(by)*vsUndead(t,by)*shieldMul(t);
   if(t.sp){t.hp-=dmg;t.att=by;if(t.hp<=0)kill(t,by);return}
   if(by&&!t.tgt&&!t.dead&&(t.age>=ADULT||t.race==='undead')&&!(t.hurtT>tick))t.tgt=by;
   if(by&&!by.dead&&t.city&&R()<.35)each(t.x,t.y,4.5,e=>{if(e.race&&e!==t&&e.city===t.city&&!e.tgt&&!e.veh&&!(e.hurtT>tick)&&canFight(e))e.tgt=by});else if(by&&t.age<ADULT){t.tx=t.x+(t.x-by.x)*3;t.ty=t.y+(t.y-by.y)*3}
@@ -670,7 +699,7 @@ function hostile(a,b){
   return!!(RACES[a.race].evil||RACES[b.race].evil)}
 
 /* ---------- movement ---------- */
-function moveTo(e,spd){const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy);if(d>.6)e.wt=tick;if(roadT&&!e.fly&&roadT[Math.floor(e.y)*W+Math.floor(e.x)])spd*=1.35;if(e.race==='undead')spd*=(e.spdK||1)*(isNight()?1.1:.85);if(d<.05){e.mv=0;return true}
+function moveTo(e,spd){const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy);if(d>.6)e.wt=tick;if(roadT&&!e.fly&&roadT[Math.floor(e.y)*W+Math.floor(e.x)])spd*=1.35;if(e.race==='undead')spd*=(e.spdK||1)*(G.seasons?(isNight()?1.1:.85):1);if(d<.05){e.mv=0;return true}
   let s=spd*MV;if(!e.fly){const i=Math.floor(e.y)*W+Math.floor(e.x),t=G.t[i];if(t===T.HILLS||t===T.FOREST||t===T.SNOW)s*=.72;if(snow[i])s*=.6;if(wear&&wear[Math.floor(e.y*4)*W4+Math.floor(e.x*4)]>60)s*=1.15}
   s=Math.min(s,d);const a0=Math.atan2(dy,dx);
   for(const da of[0,.6,-.6,1.2,-1.2,1.9,-1.9]){const a=a0+da,nx=e.x+Math.cos(a)*s,ny=e.y+Math.sin(a)*s;
@@ -1228,7 +1257,7 @@ function step(mpt){
   mpt=mpt||1;DT=mpt/12;F=DT*10;MV=clamp(1+(mpt*10-1)/30,1,2.2);
   tick++;const y0=Math.floor(mon/12);mon+=mpt;year=Math.floor(mon/12);const newYear=year!==y0;
   buildGrid();expMap.clear();for(const u of units)if(u.exp){let a=expMap.get(u.exp.id);if(!a)expMap.set(u.exp.id,a=[]);a.push(u)}
-  lifeTick();trainsTick();if(tick%5===0)navalTick();invasionTick();
+  lifeTick();trainsTick();holesTick();if(tick%5===0)navalTick();invasionTick();
   const lod=units.length>1800,MV0=MV,DT0=DT,F0=F;let vx0=-1e9,vx1=1e9,vy0=-1e9,vy1=1e9;if(lod){const hw=innerWidth/2/cam.z+8,hh_=innerHeight/2/cam.z+8;vx0=cam.x-hw;vx1=cam.x+hw;vy0=cam.y-hh_;vy1=cam.y+hh_}
   for(const u of units){if(u.dead)continue;if(lod&&!u.tgt&&!u.march&&!u.ship&&(u.x<vx0||u.x>vx1||u.y<vy0||u.y>vy1)){if((tick+u.id)&1)continue;MV=MV0*2;DT=DT0*2;F=F0*2;stepUnit(u);MV=MV0;DT=DT0;F=F0}else stepUnit(u)}
   for(const a of animals)if(!a.dead)stepAnimal(a);
@@ -1253,7 +1282,7 @@ function enemyOf(u,c){if(!c||c.dead||!u||!u.king||!c.king||c.king===u.king)retur
 /* ---------- прочность построек ---------- */
 function bMax(b,c){const m=isModern(c);switch(b.type){case'hall':return(140+c.level*70)*(c.race==='dwarf'?1.5:c.race==='undead'?1.3:1)*(typeof raceCnt!=='undefined'&&(raceCnt[c.race]||0)<220?2:1);case'wonder':return 400;case'cosmo':return 150;case'univ':case'museum':return 80;case'theater':return 60;case'house':return m?(c.level>=5?110:70):35;case'tower':return 90;case'temple':return 80;case'factory':return 90;case'silo':return 120;case'pen':return 30;case'farm':return 0;default:return 50}}
 function bHp(b,c){const mx=bMax(b,c);if(b.mhp!==mx){b.hp=b.mhp?b.hp/b.mhp*mx:mx;b.mhp=mx}return b.hp}
-function damageB(c,b,dmg,by,burn){if(!b||b.type==='farm'||c.dead||!c.buildings.includes(b))return;bHp(b,c);b.hp-=dmg;b.hit=tick;
+function damageB(c,b,dmg,by,burn){if(!b||b.type==='farm'||c.dead||!c.buildings.includes(b))return;if(c.shieldY>year&&by!==null)return;bHp(b,c);b.hp-=dmg;b.hit=tick;
   if(burn&&R()<.3)b.burn=Math.max(b.burn||0,rnd(40,90));
   if(S.fx&&R()<.6){const p=addPart(b.x+.5+rnd(-.35,.35),b.y+.8,'chunk',.5);if(p)p.c=raceStone(c.race)}
   if(b.hp<=0){if(b.type==='hall'){b.hp=b.mhp*.35;hallDown(c,b,by);return}collapse(c,b)}}
@@ -1682,7 +1711,7 @@ function drawHall(x,r,cw,ch,lvl,m,v){
 const SMOKE={smith:[[.75,-.95]],factory:[[.34,-1.45],[1.15,-1.5]],house_dwarf:[[.77,-1.05]],house_human:[[.75,-1.15]]};
 
 /* tool icons: vector, 48px */
-function iconDraw(c,k){{const EMO={harvest:'🌾',golden:'👑',prophet:'📿',wrath:'⚡',invasion:'🛸',machines:'🤖',darkness:'🌑'};if(EMO[k]){const x=c.getContext('2d');c.width=c.height=48;x.clearRect(0,0,48,48);x.font='34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(EMO[k],24,27);return}}
+function iconDraw(c,k){{const EMO={gbeam:'🔆',frain:'☄️',bhole:'🕳️',gshield:'🛡️',harvest:'🌾',golden:'👑',prophet:'📿',wrath:'⚡',invasion:'🛸',machines:'🤖',darkness:'🌑'};if(EMO[k]){const x=c.getContext('2d');c.width=c.height=48;x.clearRect(0,0,48,48);x.font='34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(EMO[k],24,27);return}}
   c.width=c.height=48;const x=c.getContext('2d');x.lineJoin='round';x.lineCap='round';
   const P=(col,f)=>{x.fillStyle=col;x.beginPath();f();x.fill()},S_=(col,w,f)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();f();x.stroke()};
   const circ=(cx,cy,r)=>x.arc(cx,cy,r,0,7),cloud=(cx,cy,s,col)=>{P(col,()=>{x.arc(cx-8*s,cy+2*s,7*s,0,7);x.arc(cx,cy-3*s,9*s,0,7);x.arc(cx+9*s,cy+2*s,7*s,0,7);x.rect(cx-8*s,cy+2*s,17*s,7*s)})};
@@ -2114,9 +2143,10 @@ function render(dt){
     else if(f.k==='treefall'){const k=Math.min(1,age/650),ang=f.dir*k*k*1.45,al=age>650?Math.max(0,1-(age-650)/350):1;if(al<=0)continue;ctx.save();ctx.globalAlpha=al;ctx.translate(p.x,p.y);ctx.rotate(ang);ctx.fillStyle='#6b4a2e';ctx.fillRect(-z*.07,-z*.55,z*.14,z*.55);ctx.fillStyle=f.cold?'#2f5a40':'#2f7a38';ctx.beginPath();ctx.ellipse(0,-z*.7,z*.3,z*.36,0,0,7);ctx.fill();ctx.fillStyle=f.cold?'#3f6f50':'#3f9a4a';ctx.beginPath();ctx.ellipse(-z*.08,-z*.78,z*.17,z*.2,0,0,7);ctx.fill();ctx.restore();ctx.globalAlpha=1;if(!f.d&&age>620){f.d=1;for(let j=0;j<4;j++)addPart(f.x+f.dir*.7,f.y,'dust')}}
     else if(f.k==='rocket'){const k=age/4500;if(k>=1)continue;const up=k*k*z*60,rx=p.x+k*k*z*6,ry=p.y-z*2-up;ctx.save();ctx.translate(rx,ry);ctx.rotate(k*.15);ctx.fillStyle='#f4f4f0';ctx.fillRect(-z*.14,-z*.9,z*.28,z*.9);ctx.fillStyle='#c0392b';ctx.beginPath();ctx.moveTo(-z*.14,-z*.9);ctx.lineTo(0,-z*1.25);ctx.lineTo(z*.14,-z*.9);ctx.fill();const fl=z*(.35+Math.random()*.25);const g=ctx.createLinearGradient(0,0,0,fl);g.addColorStop(0,'#fff6c0');g.addColorStop(.5,'#ff9a2a');g.addColorStop(1,'#ff4a1a00');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-z*.12,0);ctx.lineTo(0,fl);ctx.lineTo(z*.12,0);ctx.fill();ctx.restore();if(S.fx&&R()<.7&&k<.6){const w=s2w?s2w(rx,ry+z*.4):null;if(w)addPart(w.x,w.y,'smoke',1.2)}}
     else if(f.k==='sink'){const k=age/2500;if(k>=1)continue;ctx.save();ctx.beginPath();ctx.rect(p.x-z*3,p.y-z*3,z*6,z*3);ctx.clip();ctx.translate(p.x,p.y+k*z*1.2);ctx.rotate(k*.7);ctx.globalAlpha=1-k;ctx.fillStyle=f.st?'#5a5f66':'#6b4a2e';ctx.fillRect(-z*.5,-z*.25,z,z*.25);ctx.fillStyle=f.col;ctx.fillRect(-z*.05,-z*.9,z*.1,z*.65);ctx.restore();ctx.globalAlpha=1;ctx.strokeStyle=`rgba(255,255,255,${.5*(1-k)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p.x,p.y,z*(.4+k*1.5),z*(.2+k*.7),0,0,7);ctx.stroke()}
+    else if(f.k==='gbeam'){const k=age/450;if(k>=1)continue;const bw=z*(.9-k*.6);const g=ctx.createLinearGradient(p.x-bw,0,p.x+bw,0);g.addColorStop(0,'rgba(255,240,180,0)');g.addColorStop(.5,`rgba(255,250,220,${.9*(1-k)})`);g.addColorStop(1,'rgba(255,240,180,0)');ctx.fillStyle=g;ctx.fillRect(p.x-bw,0,bw*2,p.y);ctx.fillStyle=`rgba(255,220,120,${.6*(1-k)})`;ctx.beginPath();ctx.ellipse(p.x,p.y,z*1.1,z*.5,0,0,7);ctx.fill()}
     else if(f.k==='ring'){const k=age/600;if(k>=1)continue;ctx.strokeStyle=`rgba(255,240,210,${(1-k)*.7})`;ctx.lineWidth=Math.max(1,z*.16*(1-k));ctx.beginPath();ctx.ellipse(p.x,p.y,f.r*z*(.3+k*1.7),f.r*z*(.3+k*1.7)*.6,0,0,7);ctx.stroke()}
     else if(f.k==='gift'){const a=1-age/700;if(a<=0)continue;ctx.strokeStyle=f.c;ctx.globalAlpha=a;ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,f.r*z*(1+age/700),0,7);ctx.stroke();ctx.globalAlpha=1}}
-  fx=fx.filter(f=>now-f.t0<(f.k==='nuke'?NUKE_DUR:f.k==='meteor'?900:f.k==='quake'?3000:f.k==='wave'?1600:f.k==='beam'?900:f.k==='fall'||f.k==='treefall'?1000:f.k==='ring'?600:f.k==='rocket'?4500:f.k==='sink'?2500:800));
+  fx=fx.filter(f=>now-f.t0<(f.k==='nuke'?NUKE_DUR:f.k==='meteor'?900:f.k==='quake'?3000:f.k==='wave'?1600:f.k==='beam'?900:f.k==='fall'||f.k==='treefall'?1000:f.k==='ring'?600:f.k==='rocket'?4500:f.k==='sink'?2500:f.k==='gbeam'?450:800));
   for(const ev of events){const p=w2s(ev.x,ev.y);
     if(ev.k==='tornado'){for(let j=0;j<10;j++){const yy=p.y-j*z*.45,rr=z*(.35+j*.13),off=Math.sin(time*6+j*.7)*z*.25;ctx.fillStyle=`rgba(150,140,130,${.55-j*.035})`;ctx.beginPath();ctx.ellipse(p.x+off,yy,rr,rr*.32,0,0,7);ctx.fill()}
       ctx.strokeStyle='rgba(90,80,70,.5)';ctx.lineWidth=1.5;for(let j=0;j<4;j++){ctx.beginPath();ctx.ellipse(p.x,p.y-z*(1+j),z*(.6+j*.35),z*(.18+j*.1),0,time*5+j,time*5+j+2.5);ctx.stroke()}}
@@ -2129,7 +2159,7 @@ function render(dt){
     if(birds.length<3&&R()<dt*.3)birds.push({x:-2,y:rnd(5,H-5),vx:rnd(2,4),vy:rnd(-.6,.6),n:ri(3,7)});
     if(z>=3)for(const b of birds){b.x+=b.vx*dt;b.y+=b.vy*dt;for(let k=0;k<b.n;k++){const bx=b.x-Math.abs(k-b.n/2)*.6,by=b.y+(k-b.n/2)*.45,p=w2s(bx,by);const fl=Math.sin(time*10+k)*z*.12;ctx.strokeStyle='#1e2228';ctx.lineWidth=Math.max(1,z*.06);ctx.beginPath();ctx.moveTo(p.x-z*.25,p.y-fl);ctx.lineTo(p.x,p.y);ctx.lineTo(p.x+z*.25,p.y-fl);ctx.stroke()}}
     birds=birds.filter(b=>b.x<W+4)}
-  drawBless(ctx,z,vis,time);drawMothership(ctx,z,time);drawNight(ctx,z,w,h,vis,time);
+  drawBless(ctx,z,vis,time);drawShields(ctx,z,vis,time);drawHoles(ctx,z,time);drawMothership(ctx,z,time);drawNight(ctx,z,w,h,vis,time);
   // labels
   if(S.labels&&z>=2.2)for(const c of cities){if(c.dead||!vis(c.x,c.y,4))continue;const[bw,bh]=bSize({type:'hall'},c);const p=w2s(c.x,c.y-Math.min(bh,2.2)-.6);
     const fs=clamp(z*.9,11,16);ctx.font=`800 ${fs}px Nunito,sans-serif`;ctx.textAlign='center';ctx.lineWidth=3.5;ctx.strokeStyle='#000c';
@@ -2170,7 +2200,7 @@ function syncSettings(){$$('[data-set]').forEach(g=>g.querySelectorAll('button')
 $$('[data-set] button').forEach(b=>b.onclick=()=>{S[b.parentNode.dataset.set]=+b.dataset.v;saveS();syncSettings();applyUI()});
 function applyUI(){auApply();document.documentElement.style.fontSize=(15*S.ui)+'px';$$('.tool').forEach(t=>t.style.width=82*S.ui+'px')}
 
-let selSize='m',selType='cont',seed=ri(1,999999),startPop=0;
+let selSize='m',selType='cont',seed=ri(1,999999),startPop=0,selSeasons=0;
 $$('#sizeSeg button').forEach(b=>b.onclick=()=>{selSize=b.dataset.v;$$('#sizeSeg button').forEach(x=>x.classList.toggle('on',x===b));buildMapSel()});
 $$('#popSeg button').forEach(b=>b.onclick=()=>{startPop=+b.dataset.v;$$('#popSeg button').forEach(x=>x.classList.toggle('on',x===b))});
 $('#reroll').onclick=()=>{seed=ri(1,999999);buildMapSel()};
@@ -2190,10 +2220,10 @@ function syncSpeed(){$$('#spd button').forEach(b=>b.classList.toggle('on',+b.dat
 
 function startGame(){
   let[w,h,K]=SIZES[selSize];if(selType==='world'){w=Math.round(w*1.4);h=Math.round(w/2.45)}
-  G=genWorld(selType,w,h,K,seed);W=G.W;H=G.H;N=W*H;
+  G=genWorld(selType,w,h,K,seed);G.seasons=selSeasons;W=G.W;H=G.H;N=W*H;
   ore=new Uint8Array(N);fire=new Uint8Array(N);snow=new Uint16Array(N);owner=new Int16Array(N).fill(-1);occ=new Int32Array(N);wallT=new Uint8Array(N);wallC=new Int32Array(N);wallHp=new Uint8Array(N);CI=[];dstat={};
   decor=[];units=[];animals=[];cities=[];kings=[];projs=[];parts=[];fx=[];weathers=[];ruins=[];events=[];activeFires=new Set();snowList=new Set();logs=[];floods=new Map();pacts=new Map();
-  tick=0;mon=0;year=0;grid=null;DARK=0;FALLEN=[];blessT=null;ROADS=[];roadT=new Uint8Array(N);TRAINS=[];HIST=[];CHRON=[];WEV={};RELS=[];FAITH=0;terrMaskDirty=true;LAND=null;autoT=0;cam.follow=null;
+  tick=0;mon=0;year=0;grid=null;DARK=0;FALLEN=[];blessT=null;HOLES=[];ROADS=[];roadT=new Uint8Array(N);TRAINS=[];HIST=[];CHRON=[];WEV={};RELS=[];FAITH=0;terrMaskDirty=true;LAND=null;autoT=0;cam.follow=null;
   placeOres();initTexture();initOverlays();
   show('game');speedIx=[2,3,4].includes(S.speed)?S.speed:3;syncSpeed();fitCam();
   if(startPop)autoPopulate();
@@ -2216,7 +2246,7 @@ function autoPopulate(){const spots=[];
 function findSpot(pref){for(let k=0;k<3000;k++){const x=ri(2,W-3),y=ri(2,H-3);if(pref.includes(G.t[y*W+x]))return{x:x+.5,y:y+.5}}return null}
 
 /* ================= tools ================= */
-const TABS=[{id:'race',name:'Расы'},{id:'animal',name:'Животные'},{id:'res',name:'Ресурсы'},{id:'weather',name:'Стихии'},{id:'cata',name:'Катастрофы'},{id:'gift',name:'Дары'},{id:'miracle',name:'Чудеса'},{id:'land',name:'Рельеф'}];
+const TABS=[{id:'race',name:'Расы'},{id:'animal',name:'Животные'},{id:'res',name:'Ресурсы'},{id:'weather',name:'Стихии'},{id:'cata',name:'Катастрофы'},{id:'power',name:'Сила богов'},{id:'gift',name:'Дары'},{id:'miracle',name:'Чудеса'},{id:'land',name:'Рельеф'}];
 const TOOLS=[
   ...Object.entries(RACES).map(([k,r])=>({tab:'race',id:'r_'+k,name:r.name,hint:r.desc,kind:'unit',race:k,icon:k})),
   ...Object.entries(SPECIES).map(([k,s])=>({tab:'animal',id:'a_'+k,name:s.name,hint:s.pred?'Хищники: охотятся на травоядных'+(s.big?', могут напасть на людей':''):'Пасутся и плодятся, еда для городов',kind:'animal',sp:k,icon:k})),
@@ -2256,6 +2286,12 @@ const TOOLS=[
   {tab:'cata',id:'w_inv',name:'Вторжение',hint:'Корабль-матка и армада атакуют все народы. Сбей его молниями или бомбой',kind:'wev',w:'inv',icon:'invasion'},
   {tab:'cata',id:'w_mach',name:'Восстание машин',hint:'Роботы захватывают ближайший развитый город и воюют со всеми',kind:'wev',w:'mach',icon:'machines'},
   {tab:'cata',id:'w_dark',name:'Великая Тьма',hint:'30 лет мрака: нежить сильнее, живые несчастны',kind:'wev',w:'dark',icon:'darkness'},
+  {tab:'power',id:'p_nuke',name:'Атомная бомба',hint:'Огромный взрыв и радиация',kind:'nuke',icon:'nuke'},
+  {tab:'power',id:'p_beam',name:'Луч гнева',hint:'Веди пальцем: луч с небес жжёт всё на пути',kind:'gbeam',icon:'gbeam'},
+  {tab:'power',id:'p_rain',name:'Огненный дождь',hint:'Град огненных шаров на область',kind:'frain',icon:'frain'},
+  {tab:'power',id:'p_hole',name:'Чёрная дыра',hint:'Затягивает и уничтожает всё вокруг',kind:'bhole',icon:'bhole'},
+  {tab:'power',id:'p_shield',name:'Щит богов',hint:'Город 10 лет почти неуязвим',kind:'gshield',icon:'gshield'},
+  {tab:'power',id:'p_bolt',name:'Молния',hint:'Убивает и поджигает',kind:'bolt',icon:'bolt'},
   {tab:'land',id:'raise',name:'Поднять',hint:'Вода → берег → холмы → горы',kind:'height',d:.05,icon:'raise'},
   {tab:'land',id:'lower',name:'Опустить',hint:'Горы → равнины → вода',kind:'height',d:-.05,icon:'lower'},
   {tab:'land',id:'water',name:'Вода',hint:'Создать озеро или море',kind:'setH',h:-.15,icon:'water'},
@@ -2265,7 +2301,7 @@ const TOOLS=[
 let curTab='race',tool=null,brush=3;
 const LOOK_HINT='Режим «Смотреть»: двигай карту, нажми на город или жителя, чтобы узнать о нём';
 function buildTools(){
-  $('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t.id}" class="${t.id===curTab?'on':''}">${t.name}</button>`).join('');
+  const TI={race:'🧍',animal:'🐑',res:'⛏️',weather:'⛈️',cata:'☄️',power:'⚡',gift:'🎁',miracle:'✨',land:'⛰️'};$('#tabs').innerHTML=TABS.map(t=>`<button data-t="${t.id}" class="${t.id===curTab?'on':''}" title="${t.name}"><span class="ti">${TI[t.id]||'•'}</span><span class="tn">${t.name}</span></button>`).join('');
   $$('#tabs button').forEach(b=>b.onclick=()=>{curTab=b.dataset.t;buildTools()});
   $('#tools').innerHTML=TOOLS.filter(t=>t.tab===curTab).map(t=>`<button class="tool${tool&&tool.id===t.id?' on':''}" data-id="${t.id}"><canvas></canvas>${t.name}</button>`).join('');
   $$('#tools .tool').forEach(b=>{const t=TOOLS.find(x=>x.id===b.dataset.id);iconDraw(b.querySelector('canvas'),t.icon);b.onclick=()=>setTool(tool&&tool.id===t.id?null:t)});
@@ -2279,8 +2315,8 @@ function inBrush(cx,cy,r,f){for(let dy=-Math.ceil(r);dy<=r;dy++)for(let dx=-Math
 let lastApply=0;
 function applyTool(wx,wy,first){
   if(!tool)return;const now=performance.now(),k=tool.kind;
-  const once=['meteor','nuke','quake','flood','volcano','locust','tornado','miracle','wev'];if(!first&&once.includes(k))return;
-  const gap={unit:110,animal:120,weather:450,bolt:220,gift:220,erase:60,ore:60,plague:300}[k]??40;
+  const once=['meteor','nuke','quake','flood','volcano','locust','tornado','miracle','wev','frain','bhole','gshield'];if(!first&&once.includes(k))return;
+  const gap={gbeam:50,unit:110,animal:120,weather:450,bolt:220,gift:220,erase:60,ore:60,plague:300}[k]??40;
   if(!first&&now-lastApply<gap)return;lastApply=now;const r=brush;
   if(k==='unit'||k==='animal'){
     for(let tr=0;tr<14;tr++){const a=rnd(0,6.28),d=Math.sqrt(R())*r,x=wx+Math.cos(a)*d,y=wy+Math.sin(a)*d;
@@ -2295,6 +2331,10 @@ function applyTool(wx,wy,first){
     fire[i]=0;activeFires.delete(i);if(G.h[i]<0)ore[i]=0;const nt=biome(G.h[i],G.m[i],G.cold,G.type);if(nt!==G.t[i])setTile(i,nt);else paintTile(i)});
   else if(k==='weather')weathers.push({k:tool.w,x:wx,y:wy,r:r*2.5+4,ttl:90});
   else if(k==='bolt')bolt(wx,wy);
+  else if(k==='gbeam')godBeam(wx,wy);
+  else if(k==='frain'){if(first)fireRain(wx,wy,r+3)}
+  else if(k==='bhole'){if(first)blackHole(wx,wy)}
+  else if(k==='gshield'){if(first)godShield(wx,wy)}
   else if(k==='miracle'){if(first)doMiracle(tool.m,wx,wy)}
   else if(k==='wev'){if(!first)return;if(tool.w==='inv')startInvasion(wx,wy);else if(tool.w==='mach'){const c=cities.filter(o=>!o.dead&&o.race!=='undead').sort((a,b)=>Math.hypot(a.x-wx,a.y-wy)-Math.hypot(b.x-wx,b.y-wy))[0];startMachines(c)}else startDarkness()}
   else if(k==='meteor')fx.push({k:'meteor',x:wx,y:wy,t0:now,r:r+4});
@@ -2426,7 +2466,7 @@ $('#toMenu').onclick=()=>{$('#pause').style.display='none';show('menu')};
 
 function updateHUD(){$('#year').textContent=`${year} г., ${MONTHS[Math.floor(mon%12)]}`;const c={};for(const u of units)if(!u.ship)c[u.race]=(c[u.race]||0)+1;for(const ct of cities)if(!ct.dead&&ct.vpop)c[ct.race]=(c[ct.race]||0)+Math.round(ct.vpop);
   $('#pop').innerHTML=Object.keys(RACES).filter(k=>c[k]).map(k=>`<span><i style="background:${RACES[k].col}"></i>${RACES[k].name} ${fmtN(c[k])}</span>`).join('')+`<span><i style="background:#f4f4ef"></i>Звери ${animals.length}</span><span>Городов ${cities.length}</span>`;
-  {const se=$('#seasonI');if(se){const dk=darkness();se.textContent=`${{winter:'❄️',spring:'🌱',summer:'☀️',autumn:'🍂'}[season()]} ${SEASON_N[season()]} · ${dk>.5?'ночь 🌙':dk>0?'сумерки':'день'} · 🙏 ${Math.floor(FAITH)}`}}
+  {const se=$('#seasonI');if(se){const dk=darkness();se.textContent=G.seasons?`${{winter:'❄️',spring:'🌱',summer:'☀️',autumn:'🍂'}[season()]} ${isMob()?'':SEASON_N[season()]+' · '}${dk>.5?'🌙':dk>0?'🌆':'☀️'} · 🙏 ${Math.floor(FAITH)}`:`🙏 ${Math.floor(FAITH)}`}}
   if(sideMode&&sideMode!=='log'&&sideMode!=='hist')renderSide()}
 
 /* ================= loop ================= */
@@ -2592,14 +2632,14 @@ function auLifeUpdate(){if(!AU.ctx||AU.ctx.state!=='running'||!G)return;auTheme(
 /* ================= v2.0: времена года, день и ночь ================= */
 const DAY=260;// тиков в сутках (~26 секунд при 1×)
 function dayPhase(){return(tick%DAY)/DAY}
-function darkness(){const p=dayPhase();// 0 — день, 1 — глубокая ночь
+function darkness(){if(!G||!G.seasons)return 0;const p=dayPhase();// 0 — день, 1 — глубокая ночь
   if(p<.62)return 0;if(p<.72)return(p-.62)/.1;if(p<.92)return 1;return 1-(p-.92)/.08}
-function isNight(){const p=dayPhase();return p>=.7&&p<.95}
+function isNight(){if(!G||!G.seasons)return false;const p=dayPhase();return p>=.7&&p<.95}
 function season(){const m=Math.floor(mon%12);return m===11||m<=1?'winter':m<=4?'spring':m<=7?'summer':'autumn'}
 const SEASON_N={winter:'Зима',spring:'Весна',summer:'Лето',autumn:'Осень'};
-function winterAmt(){if(G&&G.cold)return 0;const m=mon%12;// плавный снег: декабрь–февраль
+function winterAmt(){if(!G||!G.seasons||G.cold)return 0;const m=mon%12;// плавный снег: декабрь–февраль
   if(m>=11.3)return Math.min(1,(m-11.3)/.7);if(m<2)return 1;if(m<2.8)return 1-(m-2)/.8;return 0}
-function autumnAmt(){const m=mon%12;if(m<8)return 0;if(m<8.8)return(m-8)/.8;if(m<10.6)return 1;if(m<11.3)return 1-(m-10.6)/.7;return 0}
+function autumnAmt(){if(!G||!G.seasons)return 0;const m=mon%12;if(m<8)return 0;if(m<8.8)return(m-8)/.8;if(m<10.6)return 1;if(m<11.3)return 1-(m-10.6)/.7;return 0}
 
 /* маски сезонов (рисуются один раз на мир) */
 let winCv=null,autCv=null,maskW=0;
@@ -2855,7 +2895,7 @@ function elfHealer(u,c){if(c.race!=='elf'||c.alarm||u.age<ADULT||u.job==='guard'
   for(let k=0;k<14;k++){const x=Math.floor(c.x+rnd(-28,28)),y=Math.floor(c.y+rnd(-28,28));if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(G.t[i]===T.DEAD){u.work={i,k:'heal',t:22};u.th='heal';u.thT=tick+30;return true}}return false}
 function healDone(u,i){if(G.t[i]!==T.DEAD)return;for(const j of[i,i-1,i+1,i-W,i+W])if(j>=0&&j<N&&G.t[j]===T.DEAD&&(j===i||R()<.6))setTile(j,T.GRASS);terrDirty=true;
   if(S.fx)for(let k=0;k<6;k++){const p=addPart(i%W+.5+rnd(-.4,.4),((i/W)|0)+.5,'heal');}const c=u.city;if(c&&(!c.healLog||year-c.healLog>20)){c.healLog=year;logEv(`Эльфы города ${c.name} очищают землю от тлена`,'minor',c.x,c.y)}}
-function undeadMul(a){if(!a||a.race!=='undead')return 1;let m=isNight()?1.25:.8;if(blessT){const i=Math.floor(a.y)*W+Math.floor(a.x);if(blessT[i])m*=.65}return m}
+function undeadMul(a){if(!a||a.race!=='undead')return 1;let m=G&&G.seasons?(isNight()?1.25:.8):1;if(blessT){const i=Math.floor(a.y)*W+Math.floor(a.x);if(blessT[i])m*=.65}return m}
 function vsUndead(t,by){if(!t||t.race!=='undead'||!by||!by.race)return 1;let m=1;if(by.race==='elf')m*=1.3;if(by.city&&by.city.buildings.some(b=>b.type==='temple'))m*=1.25;return m}
 /* сияние благословенных земель */
 function drawBless(ctx,z,vis,time){if(z<2)return;ctx.globalCompositeOperation='lighter';
@@ -2924,6 +2964,44 @@ function openLore(){const box=$('#loreList');
     const v=bx.createRadialGradient(Wb/2,Hb/2,Math.min(Wb,Hb)*.3,Wb/2,Hb/2,Math.max(Wb,Hb)*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.55)');bx.fillStyle=v;bx.fillRect(0,0,Wb,Hb);
     requestAnimationFrame(frame)};frame()}
 {const b=$('#loreBtn');if(b)b.onclick=()=>openLore()}
+
+/* ================= дополнение 2.0: телефонная раскладка, сила богов ================= */
+const isMob=()=>innerWidth<=700;
+{ // выезжающее меню
+  const d=document.createElement('div');d.id='drawer';d.innerHTML=`<div class="dwin"><h4>Мир богов</h4>
+  <button class="di" data-d="kings">🌍 Страны</button><button class="di" data-d="log">📜 Летопись</button><button class="di" data-d="hist">📈 История</button><button class="di" data-d="save">💾 Сохранить / загрузить</button>
+  <div class="dsnd"><div class="dv"><button class="ib" id="dMt">Музыка</button><input type="range" id="dMv" min="0" max="100"></div><div class="dv"><button class="ib" id="dFt">Звуки</button><input type="range" id="dFv" min="0" max="100"></div></div>
+  <button class="di" data-d="new">🌱 Новый мир</button><button class="di" data-d="menu">🏠 Главное меню</button></div>`;$('#game').appendChild(d);
+  const close=()=>d.classList.remove('on');d.onclick=e=>{if(e.target===d)close()};
+  const sync=()=>{$('#dMt').textContent='Музыка: '+(S.music?'вкл':'выкл');$('#dFt').textContent='Звуки: '+(S.sfx?'вкл':'выкл');$('#dMv').value=Math.round(S.musicVol*100);$('#dFv').value=Math.round(S.sfxVol*100)};
+  d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;close();if(k==='kings'||k==='log'||k==='hist'){if(sideMode!==k)toggleSide(k)}else if(k==='save')openSaves('game');else if(k==='new')$('#newWorld').click();else if(k==='menu')$('#toMenu').click()});
+  $('#dMt').onclick=()=>{S.music=S.music?0:1;saveS();auInit();auApply();sync()};$('#dFt').onclick=()=>{S.sfx=S.sfx?0:1;saveS();auInit();auApply();sync()};
+  $('#dMv').oninput=e=>{S.musicVol=e.target.value/100;S.music=1;saveS();auInit();auApply()};$('#dFv').oninput=e=>{S.sfxVol=e.target.value/100;S.sfx=1;saveS();auInit();auApply()};
+  const mb=$('#menuBtn'),old=mb.onclick;mb.onclick=e=>{if(isMob()){sync();d.classList.add('on')}else old(e)};
+  // скорость: на телефоне одна кнопка листает скорости
+  $('#spd').addEventListener('click',e=>{if(!isMob())return;const b=e.target.closest('button');if(!b)return;const i=+b.dataset.s;if(i===0)return;if(i===speedIx){e.stopImmediatePropagation();e.preventDefault();const n=speedIx>=SPEEDS.length-1?1:speedIx+1;$$('#spd button')[n].click()}},true);
+  // список рас раскрывается
+  $('#pop').addEventListener('click',()=>{if(isMob())$('#pop').classList.toggle('open')});
+  // ручка нижней панели
+  const h=document.createElement('button');h.id='panelH';h.textContent='▾';$('.bottom').prepend(h);h.onclick=()=>{const b=$('.bottom');b.classList.toggle('hid');h.textContent=b.classList.contains('hid')?'▴':'▾'};
+}
+/* ---------- сила богов ---------- */
+let HOLES=[];
+function godBeam(wx,wy){buildGrid();each(wx,wy,1.6,e=>{if(e.race)hit(e,40,null);else e.dead=true});for(const c of cities){if(c.dead)continue;for(const b of[...c.buildings])if(Math.hypot(b.x+.5-wx,b.y+.7-wy)<1.4)damageB(c,b,30,null,true)}
+  const i=Math.floor(wy)*W+Math.floor(wx);if(i>=0&&i<N&&R()<.3)ignite(i);fx.push({k:'gbeam',x:wx,y:wy,t0:performance.now()});if(S.fx)addPart(wx,wy,'spark');auPlay('laser',wx,wy,.6)}
+function fireRain(wx,wy,r){for(let k=0;k<14;k++)setTimeout(()=>{const x=wx+rnd(-r,r),y=wy+rnd(-r,r);explode(x,y,1.3,35,null,'fireball');const i=Math.floor(y)*W+Math.floor(x);if(i>=0&&i<N)ignite(i)},k*110);logEv('С небес пролился огненный дождь','minor',wx,wy)}
+function blackHole(wx,wy){HOLES.push({x:wx,y:wy,t:tick,ttl:180});shakeT=performance.now();auPlay('rumble',wx,wy,1);logEv('Боги открыли чёрную дыру','war',wx,wy)}
+function holesTick(){if(!HOLES.length)return;for(const h of HOLES){const age=tick-h.t;const r=4+Math.min(8,age/15);
+  for(const L of[units,animals])for(const e of L){if(e.dead)continue;const dx=h.x-e.x,dy=h.y-e.y,d=Math.hypot(dx,dy);if(d>r)continue;if(d<.9){if(e.race)kill(e,null,'nature');else e.dead=true;continue}const f=.08*(1-d/r)+.02;e.x+=dx/d*f;e.y+=dy/d*f}
+  if(age%10===0)for(const c of cities){if(c.dead)continue;for(const b of[...c.buildings])if(Math.hypot(b.x+.5-h.x,b.y+.7-h.y)<2.5)damageB(c,b,40,null,false)}}
+  HOLES=HOLES.filter(h=>tick-h.t<h.ttl)}
+function drawHoles(ctx,z,time){for(const h of HOLES){const p=w2s(h.x,h.y),age=tick-h.t,k=Math.min(1,age/30)*Math.min(1,(h.ttl-age)/30),r=z*(1.4+Math.min(3,age/40))*k;if(r<=0)continue;
+  const g=ctx.createRadialGradient(p.x,p.y,r*.3,p.x,p.y,r*2.4);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.35,'rgba(60,20,90,.8)');g.addColorStop(.6,'rgba(255,140,60,.35)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r*2.4,0,7);ctx.fill();
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(time*2);ctx.strokeStyle=`rgba(255,190,110,${.6*k})`;ctx.lineWidth=Math.max(1.5,z*.18);ctx.beginPath();ctx.ellipse(0,0,r*1.7,r*.55,0,0,7);ctx.stroke();ctx.restore();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(p.x,p.y,r*.6,0,7);ctx.fill()}}
+function godShield(wx,wy){const c=cities.filter(o=>!o.dead).sort((a,b)=>Math.hypot(a.x-wx,a.y-wy)-Math.hypot(b.x-wx,b.y-wy))[0];if(!c||Math.hypot(c.x-wx,c.y-wy)>c.R+6){toast('Нажми на город');return}c.shieldY=year+10;auPlay('chime',c.x,c.y,1);logEv(`Боги укрыли город ${c.name} щитом на 10 лет`,'era',c.x,c.y)}
+function drawShields(ctx,z,vis,time){for(const c of cities){if(c.dead||!(c.shieldY>year)||!vis(c.x,c.y,c.R+4))continue;const p=w2s(c.x,c.y),r=(c.R+1.5)*z;ctx.strokeStyle=`rgba(255,226,130,${.5+.2*Math.sin(time*3)})`;ctx.lineWidth=Math.max(1.5,z*.12);ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.8,0,0,7);ctx.stroke();ctx.fillStyle='rgba(255,226,130,.07)';ctx.fill()}}
+function shieldMul(t){return t&&t.city&&t.city.shieldY>year?.25:1}
+$$('#seasSeg button').forEach(b=>b.onclick=()=>{selSeasons=+b.dataset.v;$$('#seasSeg button').forEach(x=>x.classList.toggle('on',x===b))});
 
 /* ================= v2.0: сохранения мира ================= */
 const SAVE_SLOTS=['auto','s1','s2','s3'];
