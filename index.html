@@ -195,7 +195,7 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
  .top #kBtn,.top #lBtn,.top #hBtn,.top #svBtn,.top #sBtn{display:none}
  .top .ib{height:34px;min-width:34px;padding:0 8px;font-size:14px}.top .pill{padding:4px 8px;font-size:13px}
  #year{flex:none}#seasonI{font-size:12px!important;padding:0 2px!important}
- .spd{padding:3px!important;gap:3px!important;margin-left:auto}.spd button{display:none;padding:4px 9px}.spd button[data-s="0"],.spd button.on{display:block}
+ .spd{padding:3px!important;gap:3px!important;margin-left:auto}.spd button{display:none;padding:4px 9px}.spd button[data-s="0"],.spd button.on,.spd button.last{display:block}
  .pop{position:fixed;left:6px;top:calc(48px + env(safe-area-inset-top));flex-direction:column;gap:3px!important;background:none!important;border:0!important;padding:0!important;font-size:11px;align-items:flex-start;width:auto}
  .pop span{background:#0d1712cc;border-radius:8px;padding:2px 7px;font-weight:800}.pop span:nth-child(n+4){display:none}.pop.open span{display:block}
  .pop::after{content:'▾ все';background:#0d1712cc;border-radius:8px;padding:2px 7px;font-weight:800;font-size:11px}.pop.open::after{content:'▴ свернуть'}
@@ -3058,6 +3058,10 @@ function godShield(wx,wy){const c=cities.filter(o=>!o.dead).sort((a,b)=>Math.hyp
 function drawShields(ctx,z,vis,time){for(const c of cities){if(c.dead||!(c.shieldY>year)||!vis(c.x,c.y,c.R+4))continue;const p=w2s(c.x,c.y),r=(c.R+1.5)*z;ctx.strokeStyle=`rgba(255,226,130,${.5+.2*Math.sin(time*3)})`;ctx.lineWidth=Math.max(1.5,z*.12);ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.8,0,0,7);ctx.stroke();ctx.fillStyle='rgba(255,226,130,.07)';ctx.fill()}}
 function shieldMul(t){return t&&t.city&&t.city.shieldY>year?.25:1}
 $$('#seasSeg button').forEach(b=>b.onclick=()=>{selSeasons=+b.dataset.v;$$('#seasSeg button').forEach(x=>x.classList.toggle('on',x===b))});
+/* телефон: кнопка паузы работает как пауза/пуск, последняя скорость всегда видна */
+let lastRun=3;
+{const _ss=syncSpeed;syncSpeed=function(){_ss();if(speedIx>0)lastRun=speedIx;const bs=$$('#spd button');bs.forEach(b=>b.classList.toggle('last',+b.dataset.s===lastRun));const p=bs.find(b=>b.dataset.s==='0');if(p){if(!p.dataset.l)p.dataset.l=p.innerHTML;p.innerHTML=speedIx===0&&isMob()?'▶':p.dataset.l}}}
+$('#spd').addEventListener('click',e=>{if(!isMob())return;const b=e.target.closest('button');if(!b||b.dataset.s!=='0'||speedIx!==0)return;e.stopImmediatePropagation();e.preventDefault();speedIx=lastRun||3;syncSpeed()},true);
 
 /* ================= версия 2.1: союзы рас, магия, машины гномов, тайна тумана, маги нежити, достижения ================= */
 let CORPSES=[],UTHREAT=false,BAT=new Map(),deadCv=null,deadCtx=null,deadN=0,deadT=-999;
