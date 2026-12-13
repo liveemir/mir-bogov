@@ -42,7 +42,7 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
     <button class="mbtn alt" data-go="settings">Настройки</button>
     <button class="mbtn alt" data-go="about">Как играть</button>
   </div>
-  <div class="ver">Версия 1.8 · Создатель: <b>liveemir</b></div>
+  <div class="ver">Версия 1.9 · Создатель: <b>liveemir</b></div>
 </section>
 
 <style>
@@ -2393,8 +2393,21 @@ function auInit(){if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();retur
   AU.noise=auNoise(c,3);
   const bed=(type,f,q,lfo)=>{const s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;s.playbackRate.value=.7+Math.random()*.6;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
     const g=c.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(AU.sfx);if(lfo){const o=c.createOscillator(),og=c.createGain();o.frequency.value=lfo[0];og.gain.value=lfo[1];o.connect(og);og.connect(fl.frequency);o.start()}s.start();return g};
-  AU.beds={wind:bed('lowpass',380,.7,[.06,220]),fire:bed('bandpass',1500,.5,[3.3,500]),rain:bed('highpass',1800,.3),sea:bed('lowpass',420,.6,[.11,160]),rumble:bed('lowpass',110,1.2,[.4,40]),battle:bed('bandpass',800,.8,[1.7,300])};
+  AU.beds={wind:bed('lowpass',380,.7,[.06,220]),fire:auFireBed(c),rain:bed('highpass',1800,.3),sea:bed('lowpass',420,.6,[.11,160]),rumble:bed('lowpass',110,1.2,[.4,40]),battle:bed('bandpass',800,.8,[1.7,300])};
   auApply();setInterval(musicTick,250)}
+function auFireBed(c){const out=c.createGain();out.gain.value=0;out.connect(AU.sfx);
+  // мягкий гул пламени: низкий шум с медленным «дыханием» громкости
+  const s1=c.createBufferSource();s1.buffer=AU.noise;s1.loop=true;s1.playbackRate.value=.55;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=480;lp.Q.value=.4;
+  const fl=c.createGain();fl.gain.value=.8;const o=c.createOscillator();o.frequency.value=.37;const og=c.createGain();og.gain.value=.22;o.connect(og);og.connect(fl.gain);o.start();
+  s1.connect(lp);lp.connect(fl);fl.connect(out);s1.start();
+  // лёгкое шипение сверху, очень тихо
+  const s2=c.createBufferSource();s2.buffer=AU.noise;s2.loop=true;s2.playbackRate.value=.9;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1200;bp.Q.value=.6;
+  const g2=c.createGain();g2.gain.value=.12;const o2=c.createOscillator();o2.frequency.value=.21;const og2=c.createGain();og2.gain.value=.06;o2.connect(og2);og2.connect(g2.gain);o2.start();
+  s2.connect(bp);bp.connect(g2);g2.connect(out);s2.start(0,1.3);return out}
+function auCrackle(t,amp){const c=AU.ctx;const snap=Math.random()<.18;const s=c.createBufferSource();s.buffer=AU.noise;const f=c.createBiquadFilter();
+  if(snap){f.type='lowpass';f.frequency.value=700+Math.random()*500;f.Q.value=.7}else{f.type='bandpass';f.frequency.value=1400+Math.random()*2200;f.Q.value=1.8}
+  const g=c.createGain(),d=snap?.05+Math.random()*.04:.006+Math.random()*.02;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp*(snap?1.6:1),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  s.connect(f);f.connect(g);g.connect(AU.sfx);s.start(t,Math.random()*2.5);s.stop(t+d+.02)}
 function auApply(){auUI();if(!AU||!AU.ctx)return;const t=AU.ctx.currentTime;AU.mus.gain.setTargetAtTime(S.music?.55*S.musicVol:0,t,.6);AU.sfx.gain.setTargetAtTime(S.sfx?1.15*S.sfxVol:0,t,.3)}
 function auUI(){if(typeof $!=='function')return;const b=$('#sBtn');if(b)b.textContent=S.music||S.sfx?'🔊':'🔇';const mt=$('#mTog'),ft=$('#fTog');if(mt){mt.textContent='Музыка: '+(S.music?'вкл':'выкл');mt.style.opacity=S.music?1:.55}if(ft){ft.textContent='Звуки: '+(S.sfx?'вкл':'выкл');ft.style.opacity=S.sfx?1:.55}
   const mv=$('#mVol'),fv=$('#fVol');if(mv&&document.activeElement!==mv)mv.value=Math.round(S.musicVol*100);if(fv&&document.activeElement!==fv)fv.value=Math.round(S.sfxVol*100);document.querySelectorAll('input.vol').forEach(r=>{if(document.activeElement!==r)r.value=Math.round(S[r.dataset.vol]*100)})}
@@ -2442,10 +2455,10 @@ function auUpdate(){if(!AU.ctx||AU.ctx.state!=='running'||!G)return;const c=AU.c
   let rum=performance.now()-shakeT<2500?1:0,tor=0;for(const e of events){if(!inV(e.x,e.y))continue;if(e.k==='volcano')rum=Math.max(rum,.7);if(e.k==='tornado')tor=1}
   let wat=0;for(let k=0;k<25;k++){const X=Math.floor(x0+(k%5+.5)*(x1-x0)/5),Y=Math.floor(y0+((k/5|0)+.5)*(y1-y0)/5);if(X>=0&&Y>=0&&X<W&&Y<H&&isWater(G.t[Y*W+X]))wat++}wat/=25;
   const sm=(g,v)=>g.gain.setTargetAtTime(Math.max(0,v),t,1.2);
-  const fireL=Math.min(1,fv/(4+(1-near)*40));sm(AU.beds.fire,fireL*(.15+.55*near));
+  const fireL=Math.min(1,fv/(3+(1-near)*60));sm(AU.beds.fire,fireL*(.02+.42*near*near));
   sm(AU.beds.wind,.05+(1-near)*.12+storm*.15+tor*.35);sm(AU.beds.rain,rain*(.08+.17*near));sm(AU.beds.sea,wat*(.04+.12*near));sm(AU.beds.rumble,rum*.55);
   const batL=Math.min(1,bv/(5+(1-near)*45));sm(AU.beds.battle,batL*(.03+.07*near));
-  if(fireL>.05&&Math.random()<fireL*.8&&S.sfx){const o=c.createBufferSource();o.buffer=AU.noise;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=2500;const g=c.createGain();const tt=t+Math.random()*.2;g.gain.setValueAtTime(.0001,tt);g.gain.exponentialRampToValueAtTime(.12*fireL*(.3+.7*near),tt+.004);g.gain.exponentialRampToValueAtTime(.0001,tt+.05);o.connect(f);f.connect(g);g.connect(AU.sfx);o.start(tt,Math.random()*2);o.stop(tt+.08)}
+  if(fireL>.05&&near>.3&&S.sfx){const n=Math.round(fireL*near*7*Math.random());for(let k=0;k<n;k++)auCrackle(t+Math.random()*.25,(.012+Math.random()*.04)*fireL*near)}
   if(batL>.05&&Math.random()<batL){const u=pick(units);auPlay(modern>bv*.3&&Math.random()<.6?'shot':'clang',cam.x+(Math.random()-.5)*hw,cam.y+(Math.random()-.5)*hh_,.35+batL*.4)}
   // настроение музыки меняется медленно
   const warTarget=Math.min(1,batL*1.6+(bv>12?.3:0));AU.mood+=(warTarget-AU.mood)*(warTarget>AU.mood?.025:.012)}
