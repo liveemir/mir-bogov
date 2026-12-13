@@ -42,7 +42,7 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
     <button class="mbtn alt" data-go="settings">Настройки</button>
     <button class="mbtn alt" data-go="about">Как играть</button>
   </div>
-  <div class="ver">Версия 1.7 · Создатель: <b>liveemir</b></div>
+  <div class="ver">Версия 1.8 · Создатель: <b>liveemir</b></div>
 </section>
 
 <style>
@@ -602,6 +602,7 @@ function kill(u,by,cause){if(u.dead)return;u.dead=true;if(by&&!by.dead&&by.kills
   cause=cause||(by?(by.sp?'beast':'war'):'old');
   if(u.city&&!u.city.dead&&!u.veh){const d=u.city.deaths||(u.city.deaths={});d[cause]=(d[cause]||0)+1}
   dstat[u.race+':'+cause]=(dstat[u.race+':'+cause]||0)+1;
+  if(by&&by.race==='undead'&&u.race!=='undead'&&!u.veh&&by.city&&!by.city.dead)by.city.vpop=(by.city.vpop||0)+.5;
   if(by&&by.race==='undead'&&u.race!=='undead'&&!u.veh&&R()<.5){const z=spawnUnit('undead',u.x,u.y,20,by.city||null);if(!by.city)z.king=by.king}
   else if(cause!=='war'&&cause!=='nature'&&u.city&&!u.city.dead&&u.race!=='undead'&&!u.veh)addGrave(u.city);
   if(u.veh)boom(u.x,u.y,.9)}
@@ -921,11 +922,11 @@ function cityYear(c,MM){
   // births
   const cap=CAP[c.level]*(c.traits.includes('fert')?1.25:1),Rc=RACES[c.race];
   const men=mem.filter(u=>u.sex==='m'&&u.age>=16);const raceCap=Math.min(MAXU,MAXU/Math.max(1,Object.keys(raceCnt).length)*1.5);
-  if(c.race==='undead'){if(units.length<MAXU&&(raceCnt.undead||0)<raceCap){let n=ri(0,1+c.level)+Math.min(3,c.graves);c.graves=Math.max(0,c.graves-3);
+  if(c.race==='undead'){if(units.length<MAXU&&(raceCnt.undead||0)<raceCap){let n=ri(1,2+c.level)+Math.min(5,c.graves);c.graves=Math.max(0,c.graves-5);
       for(let k=0;k<n&&c.pop<cap;k++){const p=c.cem||{x:Math.floor(c.x),y:Math.floor(c.y)};spawnUnit('undead',p.x+rnd(0,2),p.y+rnd(.5,1.2),16,c);c.pop++;if(S.fx)for(let j=0;j<3;j++)addPart(p.x+1,p.y+.6,'shadow')}}
     for(let k=0;k<3+c.level*2;k++){const a=rnd(0,6.283),d=rnd(0,c.R+3),X=Math.floor(c.x+Math.cos(a)*d),Y=Math.floor(c.y+Math.sin(a)*d);if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X,t=G.t[i];if((t===T.GRASS||t===T.FOREST||t===T.SAND||t===T.DESERT||t===T.TUNDRA||t===T.HILLS)&&!occ[i])setTile(i,T.DEAD)}}
   else if(units.length<MAXU&&(raceCnt[c.race]||0)<raceCap&&men.length)for(const u of mem){if(c.pop>=cap)break;if(u.sex!=='f'||u.age<Math.min(16,u.life*.28)||u.age>u.life*.65||u.sick>0)continue;
-    if(R()<Rc.fert*c.fert*.26*(c.food>c.pop*1.5?1:c.food>c.pop*.6?.35:.04)*(c.happy<30?.6:1)){spawnUnit(c.race,u.x+rnd(-.4,.4),u.y+rnd(-.4,.4),0,c,u,pick(men));c.pop++}}
+    if(R()<Rc.fert*c.fert*.26*((raceCnt[c.race]||0)<220?2:1)*(c.food>c.pop*1.5?1:c.food>c.pop*.6?.35:.04)*(c.happy<30?.6:1)){spawnUnit(c.race,u.x+rnd(-.4,.4),u.y+rnd(-.4,.4),0,c,u,pick(men));c.pop++}}
   vpopYear(c,cap);
   // buildings
   const modern=isModern(c),per=modern?(c.level>=5?16:10):6;
@@ -1077,8 +1078,8 @@ function kingYear(k,MM){
   if(k.sites.length&&R()<(k.race==='alien'?.15:.35)&&units.filter(u=>u.exp&&u.king===k).length<12)sendExpedition(k);
   seaYear(k);
   const und=k.race==='undead';
-  if((k.wars.size||und&&k.pop>=80&&year>=40||cities.some(o=>!o.dead&&o.race==='undead'))&&R()<(und?.5:.45)){for(const c of k.cities){let tgt=null,bd=(und?75:60)**2;for(const o of cities)if(!o.dead&&o.king&&o.king!==k&&(und?o.race!=='undead':k.wars.has(o.king.id)||(o.race==='undead'&&Math.hypot(o.x-c.x,o.y-c.y)<35))){const d=(o.x-c.x)**2+(o.y-c.y)**2;if(d<bd){bd=d;tgt=o}}
-    if(!tgt)continue;for(const u of MM.get(c)||[])if(!u.dead&&!u.march&&u.age>=16&&(u.veh||R()<(u.job==='guard'?.6:.15)))u.march=tgt}}
+  if((k.wars.size||und&&k.pop>=100&&year>=60||cities.some(o=>!o.dead&&o.race==='undead'))&&R()<(und?.5:.45)){for(const c of k.cities){let tgt=null,bd=(und?75:60)**2;for(const o of cities)if(!o.dead&&o.king&&o.king!==k&&(und?o.race!=='undead':k.wars.has(o.king.id)||(o.race==='undead'&&Math.hypot(o.x-c.x,o.y-c.y)<35))){const d=(o.x-c.x)**2+(o.y-c.y)**2;if(d<bd){bd=d;tgt=o}}
+    if(!tgt)continue;if(!und&&tgt.race==='undead'&&!k.wars.size&&R()<.6)continue;if((raceCnt[tgt.race]||0)<220&&R()<.6)continue;for(const u of MM.get(c)||[])if(!u.dead&&!u.march&&u.age>=16&&(u.veh||R()<(u.job==='guard'?.6:.15)))u.march=tgt}}
   if(k.nukeCD>0)k.nukeCD--;
   if(k.era>=5&&k.race==='human'&&k.wars.size&&k.warYears>=3&&k.nukeCD<=0&&res.uranium>=25&&R()<(k.ruler.trait==='aggr'?.4:k.ruler.trait==='peace'?.05:.2)){
     let tgt=null,bp=0;for(const o of cities)if(!o.dead&&o.king&&k.wars.has(o.king.id)&&o.pop>bp){bp=o.pop;tgt=o}
@@ -1218,7 +1219,7 @@ function cityOfTile(i){return CI[wallC[i]]||null}
 function enemyOf(u,c){if(!c||c.dead||!u||!u.king||!c.king||c.king===u.king)return false;if((u.race==='undead')!==(c.race==='undead'))return true;return c.king.wars.has(u.king.id)}
 
 /* ---------- прочность построек ---------- */
-function bMax(b,c){const m=isModern(c);switch(b.type){case'hall':return(140+c.level*70)*(c.race==='dwarf'?1.5:1);case'wonder':return 400;case'cosmo':return 150;case'univ':case'museum':return 80;case'theater':return 60;case'house':return m?(c.level>=5?110:70):35;case'tower':return 90;case'temple':return 80;case'factory':return 90;case'silo':return 120;case'pen':return 30;case'farm':return 0;default:return 50}}
+function bMax(b,c){const m=isModern(c);switch(b.type){case'hall':return(140+c.level*70)*(c.race==='dwarf'?1.5:c.race==='undead'?1.3:1)*(typeof raceCnt!=='undefined'&&(raceCnt[c.race]||0)<220?2:1);case'wonder':return 400;case'cosmo':return 150;case'univ':case'museum':return 80;case'theater':return 60;case'house':return m?(c.level>=5?110:70):35;case'tower':return 90;case'temple':return 80;case'factory':return 90;case'silo':return 120;case'pen':return 30;case'farm':return 0;default:return 50}}
 function bHp(b,c){const mx=bMax(b,c);if(b.mhp!==mx){b.hp=b.mhp?b.hp/b.mhp*mx:mx;b.mhp=mx}return b.hp}
 function damageB(c,b,dmg,by,burn){if(!b||b.type==='farm'||c.dead||!c.buildings.includes(b))return;bHp(b,c);b.hp-=dmg;b.hit=tick;
   if(burn&&R()<.3)b.burn=Math.max(b.burn||0,rnd(40,90));
@@ -1301,6 +1302,7 @@ function cityScan(){
   for(const c of cities){if(c.dead)continue;c.alarmU=null;c.alarm=0;c.fireT=null;c.rep=null;c.ffN=0;c.repN=0;
     let bd=1e9;const r=c.R+5;
     each(c.x,c.y,r,(e,d)=>{if(!e.race||e.dead)return;if(e.city===c||e.king===c.king)return;if(!(e.king&&enemyOf(e,c))&&!(e.discord&&e.city===c))return;c.alarm++;if(d<bd){bd=d;c.alarmU=e}});
+    if(c.alarm&&c.race==='undead'&&c.vpop>=1&&c.pop<CAP[c.level]&&units.length<MAXU&&R()<.5){const n=Math.min(2,Math.floor(c.vpop));for(let k=0;k<n;k++){const z=spawnUnit('undead',c.x+rnd(-.6,.6),c.y+1,20,c);z.tgt=c.alarmU}c.vpop-=n;c.pop+=n;if(S.fx)for(let j=0;j<5;j++)addPart(c.x,c.y+1,'shadow');if(!c.raiseLog||year-c.raiseLog>10){c.raiseLog=year;logEv(`Мертвецы встают из склепов на защиту города ${c.name}`,'war',c.x,c.y)}}
     if(!c.alarm){each(c.x,c.y,c.R+2,(e,d)=>{if(e.sp&&SPECIES[e.sp].pred&&!e.dead){c.alarm++;if(d<bd){bd=d;c.alarmU=e}}});if(c.alarm)c.beast=1;else c.beast=0}else c.beast=0;
     let worst=null,wv=1;for(const b of c.buildings){if(b.type==='farm')continue;bHp(b,c);if(b.burn>0){b.burn-=12;b.hp-=3;if(b.hp<=0){if(b.type==='hall'){b.hp=b.mhp*.3;b.burn=0}else{collapse(c,b);continue}}
         if(R()<.08){const o=pick(c.buildings);if(o&&o!==b&&o.type!=='farm'&&Math.hypot(o.x-b.x,o.y-b.y)<2.5)o.burn=Math.max(o.burn||0,40)}if(!c.fireT||R()<.3)c.fireT={x:b.x+.5,y:b.y+1.2,b,i:b.y*W+b.x}}
@@ -1491,12 +1493,14 @@ function alienHarvest(u,c){const X=Math.floor(u.x),Y=Math.floor(u.y);for(let k=0
     if(relGet(v,c.king)<-45&&!v.wars.has(c.king.id)&&v.era>=2&&R()<.25)declareWar(v,c.king,'инопланетяне крадут недра');return}}
 
 /* ---------- жители в домах (большие города) ---------- */
-function vpopYear(c,cap){c.vpop=c.vpop||0;if(c.race==='undead'){c.vpop=0;return}const Rc=RACES[c.race];
-  const vcap=VCAP[c.level]*(c.race==='alien'?.5:c.race==='elf'?.6:c.race==='orc'?.8:1)*(c.traits.includes('fert')?1.3:1);
-  if(c.pop>=cap*.85&&c.food>c.pop*.8&&c.happy>35&&c.vpop<vcap){const g=(c.pop+c.vpop)*.03*Rc.fert*c.fert*(c.happy/60)*(c.med?1.3:1)*(c.traits.includes('fert')?1.5:1);c.vpop=Math.min(vcap,c.vpop+g)}
+function vpopYear(c,cap){c.vpop=c.vpop||0;const Rc=RACES[c.race];const rcap=Math.min(MAXU,MAXU/Math.max(1,Object.keys(raceCnt).length)*1.3),roomR=(raceCnt[c.race]||0)<rcap;const weak=(raceCnt[c.race]||0)<220;
+  if(c.race==='undead'){const vc=VCAP[c.level]*.18;c.vpop=Math.min(vc,c.vpop+1+c.level*1.5+(c.graves||0)*.2);
+    if(c.vpop>=1&&c.pop<cap*.7&&roomR&&units.length<MAXU){const n=Math.min(Math.floor(c.vpop),Math.ceil(cap*.05),5);for(let k=0;k<n;k++){spawnUnit('undead',c.x+rnd(-.8,.8),c.y+1+rnd(-.3,.3),20,c);c.pop++}c.vpop-=n;if(S.fx)for(let j=0;j<6;j++)addPart(c.x,c.y+1,'shadow')}return}
+  const vcap=VCAP[c.level]*(c.race==='alien'?.25:c.race==='elf'?.6:c.race==='orc'?.65:1)*(c.traits.includes('fert')?1.3:1);
+  if((c.pop>=cap*.85||weak)&&c.food>c.pop*.6&&c.happy>30&&c.vpop<vcap){const g=(c.pop+c.vpop)*.03*Rc.fert*c.fert*(c.happy/60)*(c.med?1.3:1)*(c.traits.includes('fert')?1.5:1);c.vpop=Math.min(vcap,c.vpop+g)}
   else if(c.vpop>vcap)c.vpop*=.95;
   if(c.food<c.pop*.3)c.vpop*=.93;if(c.sick>c.pop*.1)c.vpop*=.95;
-  if(c.vpop>=1&&c.pop<cap*.7&&units.length<MAXU){const n=Math.min(Math.floor(c.vpop),Math.ceil(cap*.06),8);for(let k=0;k<n;k++){const u=spawnUnit(c.race,c.x+rnd(-.8,.8),c.y+1+rnd(-.3,.3),rnd(18,30),c);u.sex=R()<.5?'m':'f';c.pop++}c.vpop-=n}}
+  if(c.vpop>=1&&c.pop<cap*.7&&roomR&&units.length<MAXU){const n=Math.min(Math.floor(c.vpop),Math.ceil(cap*.06),8);for(let k=0;k<n;k++){const u=spawnUnit(c.race,c.x+rnd(-.8,.8),c.y+1+rnd(-.3,.3),rnd(18,30),c);u.sex=R()<.5?'m':'f';c.pop++}c.vpop-=n}}
 
 /* ---------- космическая программа с целью ---------- */
 const SPACE=[{c:40,t:'запустили первый спутник — теперь видят погоду всей планеты'},{c:90,t:'отправили первого человека в космос'},{c:160,t:'высадились на Луне'},
