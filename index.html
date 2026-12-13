@@ -44,7 +44,7 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
     <button class="mbtn alt" data-go="about">Как играть</button>
     <button class="mbtn alt" id="loreBtn">Лор мира</button>
   </div>
-  <div class="ver">Версия 2.0 · Создатель: <b>liveemir</b></div>
+  <div class="ver">Версия 2.1 · Создатель: <b>liveemir</b></div>
 </section>
 
 <style>
@@ -554,7 +554,7 @@ const PSPEED={arrow:1.6,bolt:1.8,magic:1.3,bullet:4,laser:99,bomb:.9,stone:.8,ba
 function weaponFor(r,e){const x=R();
   switch(r){
     case'human':return['club','sword',x<.35?'bow':'sword',x<.55?'musket':'sword','rifle','rifle'][e];
-    case'elf':if(e>=1&&x<.08+.04*e)return R()<.5?'firemage':'stormmage';return['spear',x<.6?'bow':'spear',x<.75?'longbow':'spear',x<.8?'magicbow':'spear'][Math.min(e,3)];
+    case'elf':if(e>=1&&x<.05+.025*e)return R()<.5?'firemage':'stormmage';return['spear',x<.6?'bow':'spear',x<.75?'longbow':'spear',x<.8?'magicbow':'spear'][Math.min(e,3)];
     case'dwarf':return['pick','axe',x<.3?'crossbow':'hammer',x<.4?'musket':'hammer','musket'][Math.min(e,4)];
     case'orc':if(e>=2&&x<.07)return'shaman';return['club','axe','axe',x<.3?'bomb':'axe'][Math.min(e,3)];
     case'alien':return'laser';
@@ -646,7 +646,7 @@ function spawnUnit(race,x,y,age=0,city=null,par=null,par2=null){
   const u={id:uid++,race,sex,name:uName(race,sex),x,y,tx:x,ty:y,age,life,str,hp:10*str,mhp:10*str,iq:clamp(iq,30,200),city,king:city?city.king:(par?par.king:null),
     traits,tgt:null,cd:0,discord:false,kills:0,settle:0,weapon:null,dir:R()<.5?1:-1,mv:0,swing:0,job:null,js:0,jt:0,carry:null,sick:0,immune:0,
     veh:false,fly:false,kx:0,ky:0,kv:0,kh:0,th:null,thT:0,wt:0,lx:0,ly:0,stk:0,hurtT:0,work:null,ff:null,rep:null,chat:null,mate:null,btgt:null,
-    path:null,pi:0,pgoal:0,pcd:0,wp:null,gsig:0,blk:0,tx0:x,ty0:y,march:null,exp:null,trade:null,flee:0,far:null,sx:null,herdT:null,pen:null,wi:null,wo:0,great:null,aboard:null,ship:false};
+    path:null,pi:0,pgoal:0,pcd:0,wp:null,gsig:0,blk:0,tx0:x,ty0:y,march:null,exp:null,trade:null,flee:0,far:null,sx:null,herdT:null,pen:null,wi:null,wo:0,great:null,aboard:null,ship:false,hid:0,curious:0,ogiant:0,bright:0,rageT:0,origRace:null,umage:null,mageT:0};
   if(age>=ADULT)assignWeapon(u);
   bornLife(u,par,par2,city);units.push(u);return u}
 function assignWeapon(u){const e=u.king?u.king.era:(u.race==='alien'?5:0);u.weapon=weaponFor(u.race,e)}
@@ -810,7 +810,7 @@ function alienMystery(u,c){const oc=cities.find(o=>!o.dead&&o.race!=='alien'&&Ma
   if(R()<.08)alienHarvest(u,c);
   if(oc&&R()<.04)logEv(`Над городом ${oc.name} видели странные огни`,'minor',oc.x,oc.y);
   if(R()<.04){const a=near(u.x,u.y,5,e=>e.sp&&!e.dom);if(a){fx.push({k:'beam',x:a.x,y:a.y,t0:performance.now()});a.dead=true}}
-  if(oc&&R()<.012){const v=near(u.x,u.y,5,e=>e.race&&e.race!=='alien'&&!e.veh&&e.city===oc);if(v){fx.push({k:'beam',x:v.x,y:v.y,t0:performance.now()});kill(v,null,'abduct');logEv(`${v.name} из города ${oc.name} бесследно исчез${v.sex==='f'?'ла':''} этой ночью`,'city',oc.x,oc.y)}}}
+  if(oc&&R()<.012){const v=near(u.x,u.y,5,e=>e.race&&e.race!=='alien'&&!e.veh&&e.city===oc);if(v){fx.push({k:'beam',x:v.x,y:v.y,t0:performance.now()});kill(v,null,'abduct');ach('a5');logEv(`${v.name} из города ${oc.name} бесследно исчез${v.sex==='f'?'ла':''} этой ночью`,'city',oc.x,oc.y)}}}
 
 /* ---------- unit step ---------- */
 function stepUnit(u){
@@ -820,7 +820,7 @@ function stepUnit(u){
   if(u.age>u.life){kill(u);return}
   const xi=Math.floor(u.x),yi=Math.floor(u.y),i=yi*W+xi;
   if(!u.fly&&wallT[i]===1){for(let r=1;r<=3;r++){let ok=false;for(let dy=-r;dy<=r&&!ok;dy++)for(let dx=-r;dx<=r&&!ok;dx++){const X=xi+dx,Y=yi+dy;if(walkable(X,Y,u)){u.x=X+.5;u.y=Y+.5;ok=true}}if(ok)break}u.path=null}
-  if(!u.fly){if(fire[i]){u.hp-=1;if(u.hp<=0){kill(u,null,'fire');return}let bx=0,by=0,bd=99;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=xi+dx,Y=yi+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(!fire[j]&&walkable(X,Y,u)){const d=dx*dx+dy*dy;if(d<bd){bd=d;bx=X+.5;by=Y+.5}}}if(bd<99){u.tx=bx;u.ty=by;moveTo(u,.35);return}}
+  if(!u.fly){if(fire[i]&&u.race!=='orc'){u.hp-=1;if(u.hp<=0){kill(u,null,'fire');return}let bx=0,by=0,bd=99;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=xi+dx,Y=yi+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(!fire[j]&&walkable(X,Y,u)){const d=dx*dx+dy*dy;if(d<bd){bd=d;bx=X+.5;by=Y+.5}}}if(bd<99){u.tx=bx;u.ty=by;moveTo(u,.35);return}}
     if(G.t[i]===T.LAVA){kill(u,null,'fire');return}if(!isLand(G.t[i])){kill(u,null,'water');return}
     if(snow[i]&&u.race!=='undead'&&u.race!=='dwarf'&&u.race!=='alien'&&R()<.04){u.hp-=1;if(u.hp<=0){kill(u,null,'cold');return}}}
   if(u.kx||u.ky){const nx=u.x+u.kx,ny=u.y+u.ky;if(walkable(Math.floor(nx),Math.floor(ny),u)){u.x=nx;u.y=ny}u.kx*=.75;u.ky*=.75;if(Math.abs(u.kx)+Math.abs(u.ky)<.01)u.kx=u.ky=0}
@@ -900,7 +900,8 @@ function trySettle(u){
   if(v&&v.pop<CAP[v.level]*.9){if(bd<14*14){u.city=v;u.king=v.king;v.pop++;u.job=null;u.js=0}else{u.far={x:v.x+rnd(-2,2),y:v.y+rnd(-2,2)};u.tx=u.far.x;u.ty=u.far.y}return}
   const close=cities.find(c=>!c.dead&&(c.x-u.x)**2+(c.y-u.y)**2<121);
   if(close){const a=Math.atan2(u.y-close.y,u.x-close.x)+rnd(-.8,.8),d=rnd(12,22);u.far={x:clamp(u.x+Math.cos(a)*d,2,W-3),y:clamp(u.y+Math.sin(a)*d,2,H-3)};u.tx=u.far.x;u.ty=u.far.y;return}
-  const t=G.t[Math.floor(u.y)*W+Math.floor(u.x)];if(!RACES[u.race].pref.includes(t)&&R()<.7)return;
+  if(u.race==='alien'&&cities.some(c=>!c.dead&&c.race!=='alien'&&Math.hypot(c.x-u.x,c.y-u.y)<30)){const o=cities.filter(c=>!c.dead&&c.race!=='alien').sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0];const a=Math.atan2(u.y-o.y,u.x-o.x)+rnd(-.6,.6);u.far={x:clamp(u.x+Math.cos(a)*20,2,W-3),y:clamp(u.y+Math.sin(a)*20,2,H-3)};u.tx=u.far.x;u.ty=u.far.y;return}
+  const t=G.t[Math.floor(u.y)*W+Math.floor(u.x)];if(!RACES[u.race].pref.includes(t)&&R()<(u.race==='elf'||u.race==='dwarf'?.985:.7))return;
   const grp=[];each(u.x,u.y,6,e=>{if(e.race===u.race&&!e.city&&!e.exp&&!e.veh&&e.age>=ADULT&&(!u.king||e.king===u.king))grp.push(e)});
   const need=u.race==='undead'?3:4;
   if(grp.length>=need&&(u.race==='undead'||grp.some(e=>e.sex==='m')&&grp.some(e=>e.sex==='f'))){const c=foundCity(u);for(const e of grp){e.city=c;e.king=c.king;e.far=null;e.job=null;e.js=0}}
@@ -1064,8 +1065,8 @@ function rebel(c){const old=c.king,nk=newKing(c.race,true);nk.era=old.era;nk.par
 const pkey=(a,b)=>a.id<b.id?a.id+'_'+b.id:b.id+'_'+a.id;
 function pact(a,b){const k=pkey(a,b);let p=pacts.get(k);if(!p){p={trade:false,ally:false,truce:0,warSince:0};pacts.set(k,p)}return p}
 function baseRel(a,b){if(a.parent===b.id||b.parent===a.id)return -35;const ra=a.race,rb=b.race;
-  if(ra==='alien'||rb==='alien')return ra===rb?20:-15;if(ra==='orc'||rb==='orc')return ra===rb?10:-45;
-  if(ra===rb)return ra==='human'?5:25;const s=[ra,rb].sort().join();return s==='dwarf,elf'?-5:s==='elf,human'?12:18}
+  if(ra==='alien'||rb==='alien')return ra===rb?20:-40;if(ra==='orc'||rb==='orc')return ra===rb?-15:-70;
+  if(ra===rb)return ra==='human'?5:ra==='dwarf'?10:25;const s=[ra,rb].sort().join();return s==='elf,human'?40:s.includes('dwarf')?-25:0}
 function relGet(a,b){if(!a.rel.has(b.id)){const v=baseRel(a,b);a.rel.set(b.id,v);b.rel.set(a.id,v)}return a.rel.get(b.id)}
 function relSet(a,b,v){v=clamp(v,-100,100);a.rel.set(b.id,v);b.rel.set(a.id,v)}
 function strength(k){let v=0;for(const c of k.cities)v+=c.pop+c.veh*8+(c.wall||0)*10;return v*(1+k.era*.35)+1}
@@ -1075,7 +1076,7 @@ function declareWar(a,b,reason,quiet){if(a.wars.has(b.id))return;a.wars.add(b.id
   if(!quiet)logEv(`Война! «${a.name}» напали на «${b.name}». Причина: ${reason}`,'war',a.capital&&a.capital.x,a.capital&&a.capital.y);
   for(const x of allies(b))if(x!==a&&!x.wars.has(a.id)&&R()<.75){x.wars.add(a.id);a.wars.add(x.id);pact(x,a).warSince=year;pact(x,a).trade=false;logEv(`«${x.name}» вступились за союзника «${b.name}»`,'war')}
   for(const x of allies(a))if(x!==b&&!x.wars.has(b.id)&&R()<.5){x.wars.add(b.id);b.wars.add(x.id);pact(x,b).warSince=year;logEv(`«${x.name}» поддержали союзника «${a.name}»`,'war')}}
-function makePeace(a,b,P){a.wars.delete(b.id);b.wars.delete(a.id);P.truce=ri(12,25);relSet(a,b,relGet(a,b)+25);
+function makePeace(a,b,P){a.wars.delete(b.id);b.wars.delete(a.id);P.truce=a.race==='orc'||b.race==='orc'?ri(3,7):ri(12,25);relSet(a,b,relGet(a,b)+25);
   const sa=strength(a),sb=strength(b),win=sa>=sb?a:b,lose=win===a?b:a,ratio=Math.max(sa,sb)/Math.min(sa,sb);
   for(const u of units)if(u.march&&(u.king===a&&u.march.king===b||u.king===b&&u.march.king===a))u.march=null;
   if(ratio>1.9&&win.race===lose.race&&lose.cities.length>1){let best=null,bd=1e9;for(const c of lose.cities){if(c===lose.capital)continue;const d=Math.min(...win.cities.map(w=>Math.hypot(w.x-c.x,w.y-c.y)));if(d<bd){bd=d;best=c}}
@@ -1093,6 +1094,8 @@ function diplomacy(k){
   for(const o of kings){if(o===k||o.dead||!o.cities.length||o.id<k.id)continue;
     const d=minCityDist(k,o);if(!k.known.has(o.id)){if(d<45)meet(k,o);else continue}
     if(k.race==='undead'||o.race==='undead')continue;
+    if(k.race==='alien'||o.race==='alien'){if(k.wars.has(o.id)&&R()<.012)makePeace(k,o,pact(k,o));continue}
+    const orcP=k.race==='orc'||o.race==='orc',dwP=(k.race==='dwarf')!==(o.race==='dwarf'),ehP=(k.race==='elf'&&o.race==='human')||(k.race==='human'&&o.race==='elf');
     const P=pact(k,o);let r=relGet(k,o);const atWar=k.wars.has(o.id);
     let enemyCommon=false;for(const id of k.wars)if(o.wars.has(id)){enemyCommon=true;break}
     r+=(d<22?-1.5:0)+(P.trade?2:0)+(P.ally?2:0)+(atWar?-2:0)+(enemyCommon?3:0)+rnd(-2.2,2.2)
@@ -1100,15 +1103,16 @@ function diplomacy(k){
     if(k.race===o.race&&!k.parent&&!o.parent)r+=.5;
     relSet(k,o,r);r=relGet(k,o);
     const sk=strength(k),so=strength(o),ratio=sk/so;
-    if(atWar){const yrs=year-P.warSince;let pc=(.03+yrs*.012)*(TR(k).peace+TR(o).peace)/2;if(ratio<.45||ratio>2.2)pc+=.06;if(RACES[k.race].evil&&RACES[o.race].evil)pc*=.6;if(R()<pc)makePeace(k,o,P);continue}
+    if(atWar){const yrs=year-P.warSince;let pc=(.03+yrs*.012)*(TR(k).peace+TR(o).peace)/2;if(ratio<.45||ratio>2.2)pc+=.06;if(RACES[k.race].evil&&RACES[o.race].evil)pc*=.6;if(orcP)pc*=.35;if(ehP&&UTHREAT)pc+=.3;if(R()<pc)makePeace(k,o,P);continue}
     if(P.truce>0){P.truce--;continue}
-    let wc=r<-30?.04+(-30-r)*.003:r<-10?.008:0;wc*=(TR(k).war+TR(o).war)/2;if(ratio>1.4||ratio<.7)wc*=1.4;if(P.ally)wc=0;if(P.trade)wc*=.35;if(k.race==='elf'||o.race==='elf')wc*=.45;if(k.race==='alien'||o.race==='alien')wc*=.3;
+    let wc=r<-30?.04+(-30-r)*.003:r<-10?.008:0;wc*=(TR(k).war+TR(o).war)/2;if(ratio>1.4||ratio<.7)wc*=1.4;if(P.ally)wc=0;if(P.trade)wc*=.35;if(k.race==='elf'||o.race==='elf')wc*=.45;if(orcP)wc=Math.max(wc,.35);if(dwP)wc=Math.max(wc*1.6,.012);if(ehP){wc*=.3;if(UTHREAT)wc=0}
     const st=ratio>=1?k:o,wk=st===k?o:k;
     if(R()<wc){declareWar(st,wk,r<-70?'месть за старые обиды':st.ruler.trait==='aggr'?'амбиции правителя':pick(REASONS));continue}
     if(r<5&&Math.max(ratio,1/ratio)>2&&R()<.03*TR(st).tribute){ultimatum(st,wk);continue}
-    if(!P.trade&&r>18&&R()<.12*(TR(k).trade+TR(o).trade)/2){P.trade=true;logEv(`«${k.name}» и «${o.name}» заключили торговый договор`,'peace')}
+    if(orcP)continue;
+    if(!P.trade&&r>18&&R()<.12*(TR(k).trade+TR(o).trade)/2*(dwP?.15:1)){P.trade=true;logEv(`«${k.name}» и «${o.name}» заключили торговый договор`,'peace')}
     else if(P.trade&&r<0){P.trade=false;logEv(`Торговля между «${k.name}» и «${o.name}» прекращена`,'minor')}
-    if(!P.ally&&P.trade&&r>55&&R()<.1){P.ally=true;logEv(`Союз! «${k.name}» и «${o.name}» поклялись защищать друг друга`,'peace')}
+    if(!P.ally&&P.trade&&r>55&&R()<.1*(dwP?.2:1)){P.ally=true;logEv(`Союз! «${k.name}» и «${o.name}» поклялись защищать друг друга`,'peace')}
     else if(P.ally&&r<30){P.ally=false;logEv(`Союз «${k.name}» и «${o.name}» распался`,'minor')}}}
 
 /* ---------- kingdoms ---------- */
@@ -1257,7 +1261,7 @@ function step(mpt){
   mpt=mpt||1;DT=mpt/12;F=DT*10;MV=clamp(1+(mpt*10-1)/30,1,2.2);
   tick++;const y0=Math.floor(mon/12);mon+=mpt;year=Math.floor(mon/12);const newYear=year!==y0;
   buildGrid();expMap.clear();for(const u of units)if(u.exp){let a=expMap.get(u.exp.id);if(!a)expMap.set(u.exp.id,a=[]);a.push(u)}
-  lifeTick();trainsTick();holesTick();if(tick%5===0)navalTick();invasionTick();
+  lifeTick();trainsTick();holesTick();magicTick();bunkerTick();if(tick%5===0)navalTick();invasionTick();
   const lod=units.length>1800,MV0=MV,DT0=DT,F0=F;let vx0=-1e9,vx1=1e9,vy0=-1e9,vy1=1e9;if(lod){const hw=innerWidth/2/cam.z+8,hh_=innerHeight/2/cam.z+8;vx0=cam.x-hw;vx1=cam.x+hw;vy0=cam.y-hh_;vy1=cam.y+hh_}
   for(const u of units){if(u.dead)continue;if(lod&&!u.tgt&&!u.march&&!u.ship&&(u.x<vx0||u.x>vx1||u.y<vy0||u.y>vy1)){if((tick+u.id)&1)continue;MV=MV0*2;DT=DT0*2;F=F0*2;stepUnit(u);MV=MV0;DT=DT0;F=F0}else stepUnit(u)}
   for(const a of animals)if(!a.dead)stepAnimal(a);
@@ -1266,7 +1270,7 @@ function step(mpt){
   if(newYear){penCnt=new Map();cityDom=new Map();for(const a of animals)if(a.dom&&!a.dead&&a.pen){penCnt.set(a.pen,(penCnt.get(a.pen)||0)+1);const pc=cities.find(c=>c.buildings.includes(a.pen));if(pc)cityDom.set(pc,(cityDom.get(pc)||0)+1);else a.dom=0}
     raceCnt={};for(const u of units)raceCnt[u.race]=(raceCnt[u.race]||0)+1;buildGrid();const MM=new Map();for(const u of units)if(u.city&&!u.dead){let a=MM.get(u.city);if(!a)MM.set(u.city,a=[]);a.push(u)}
     for(const c of cities)if(!c.dead)cityYear(c,MM);for(const k of kings)if(!k.dead)kingYear(k,MM);
-    for(const c of cities)if(!c.dead)banditYear(c,MM);for(const k of kings)if(!k.dead&&!k.invader){faithYear(k,MM);roadYear(k)}roadCleanup();histYear();worldEventsYear();darkYear();blessYear();autoSave();yearAnimals();if(year%3===0)terrDirty=true;
+    for(const c of cities)if(!c.dead)banditYear(c,MM);for(const k of kings)if(!k.dead&&!k.invader){faithYear(k,MM);roadYear(k)}roadCleanup();histYear();worldEventsYear();darkYear();blessYear();v21Year();autoSave();yearAnimals();if(year%3===0)terrDirty=true;
     if(ruins.length)ruins=ruins.filter(r=>year-r.t<60);if(decor.length)decor=decor.filter(d=>year-d.t<(d.k==='scorch'?4:30))}
   if(wear&&tick%80===0){for(let i=0;i<wear.length;i++)if(wear[i])wear[i]=wear[i]*.93|0;pathDirty=true}
   stepFire();stepWeather();stepEvents();stepFloods();natural();
@@ -2034,7 +2038,7 @@ function render(dt){
   // fire ground glow
   for(const i of activeFires){const x=i%W,y=(i/W)|0;if(!vis(x,y))continue;const p=w2s(x+.5,y+.5);const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,z*1.2);g.addColorStop(0,'rgba(255,120,30,.45)');g.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=g;ctx.fillRect(p.x-z*1.2,p.y-z*1.2,z*2.4,z*2.4)}
   // crop circles
-  for(const d of decor){if(!vis(d.x,d.y))continue;const p=w2s(d.x+.5,d.y+.5);if(d.k==='scorch'){const a=Math.max(0,1-(year-d.t)/4)*.38;if(a<=0)continue;ctx.fillStyle=`rgba(28,22,18,${a})`;ctx.beginPath();ctx.ellipse(p.x,p.y,z*.8*d.s,z*.5*d.s,0,0,7);ctx.fill();continue}ctx.strokeStyle='rgba(240,230,170,.75)';ctx.lineWidth=Math.max(1,z*.08);ctx.beginPath();ctx.arc(p.x,p.y,z*1.1,0,7);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,z*.55,0,7);ctx.stroke();for(let k=0;k<3;k++){const a=k*2.094+d.v*6;ctx.beginPath();ctx.arc(p.x+Math.cos(a)*z*1.6,p.y+Math.sin(a)*z*1.6,z*.3,0,7);ctx.stroke()}}
+  for(const d of decor){if(d.k==='body'||!vis(d.x,d.y))continue;const p=w2s(d.x+.5,d.y+.5);if(d.k==='scorch'){const a=Math.max(0,1-(year-d.t)/4)*.38;if(a<=0)continue;ctx.fillStyle=`rgba(28,22,18,${a})`;ctx.beginPath();ctx.ellipse(p.x,p.y,z*.8*d.s,z*.5*d.s,0,0,7);ctx.fill();continue}ctx.strokeStyle='rgba(240,230,170,.75)';ctx.lineWidth=Math.max(1,z*.08);ctx.beginPath();ctx.arc(p.x,p.y,z*1.1,0,7);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,z*.55,0,7);ctx.stroke();for(let k=0;k<3;k++){const a=k*2.094+d.v*6;ctx.beginPath();ctx.arc(p.x+Math.cos(a)*z*1.6,p.y+Math.sin(a)*z*1.6,z*.3,0,7);ctx.stroke()}}
   // ruins
   for(const r of ruins){if(!vis(r.x,r.y))continue;const p=w2s(r.x,r.y);ctx.fillStyle='#3a332e';ctx.fillRect(p.x+z*.15,p.y+z*.55,z*.25,z*.4);ctx.fillRect(p.x+z*.55,p.y+z*.4,z*.3,z*.55);ctx.fillStyle='#55504a';ctx.fillRect(p.x+z*.1,p.y+z*.85,z*.8,z*.12)}
   drawRoads(ctx,z,vis);
@@ -2051,7 +2055,7 @@ function render(dt){
     if(z>=3)for(const i of c.wallTiles){const x=i%W,y=(i/W)|0;if(vis(x,y))drawList.push({y:y+.98,wt:i,c})}
     for(const b of c.buildings)if(b.type!=='farm'&&b.type!=='pen')drawList.push({y:b.y+.99,b,c})}
   for(const a of animals)if(vis(a.x,a.y))drawList.push({y:a.y,a});
-  for(const u of units)if(!u.aboard&&!u.sleep&&vis(u.x,u.y))drawList.push({y:u.y+(u.fly?.6:0),u});
+  for(const u of units)if(!u.aboard&&!u.sleep&&!u.hid&&vis(u.x,u.y))drawList.push({y:u.y+(u.fly?.6:0),u});
   drawList.sort((p,q)=>p.y-q.y);
   const us=Math.max(.5,Math.min(z/18,3.2));
   for(const d of drawList){
@@ -2078,7 +2082,7 @@ function render(dt){
     const u=d.u,p=w2s(u.x,u.y);
     if(z<3.2){ctx.fillStyle=u.king?u.king.col:RACES[u.race].col;ctx.fillRect(p.x-1.3,p.y-1.3,2.6,2.6);continue}
     if(u.veh){drawVehicle(u,p.x,p.y,us*.9,time);continue}
-    const s=us*(u.age<14?.65:u.race==='orc'?1.08:1)*(u.ukind?UKIND[u.ukind].sc:1),fr=u.mv?((tick+u.id)>>1)&1:0,col=u.race==='undead'?(UKIND[u.ukind]||UKIND.zomb).col:u.king?u.king.col:RACES[u.race].col;
+    const s=us*(u.age<14?.65:u.ogiant?1.75:u.race==='orc'?1.08:1)*(u.ukind?UKIND[u.ukind].sc:1),fr=u.mv?((tick+u.id)>>1)&1:0,col=u.race==='undead'?(UKIND[u.ukind]||UKIND.zomb).col:u.king?u.king.col:RACES[u.race].col;
     const sp=unitSprite(u.race,col,fr);ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(p.x,p.y,3.6*s,1.1*s,0,0,7);ctx.fill();
     const bob=u.mv&&fr?-.5*s:0;ctx.save();ctx.translate(p.x,p.y+bob-(u.kh||0)*z);ctx.scale(u.dir,1);ctx.drawImage(sp,-7*s,-14.5*s,14*s,16*s);ctx.restore();
     if(u.ukind==='lich'&&z>=3){const g=ctx.createRadialGradient(p.x,p.y-7*s,0,p.x,p.y-7*s,9*s);g.addColorStop(0,'rgba(170,100,255,.45)');g.addColorStop(1,'rgba(170,100,255,0)');ctx.fillStyle=g;ctx.fillRect(p.x-9*s,p.y-16*s,18*s,18*s)}
@@ -2112,7 +2116,7 @@ function render(dt){
     if(pr.k==='laser'){const a=w2s(pr.x0,pr.y0),b=w2s(pr.x1,pr.y1-.3);ctx.strokeStyle='#5ff3ffcc';ctx.lineWidth=Math.max(1.5,z*.12);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(.7,z*.04);ctx.stroke();continue}
     if(pr.k==='arrow'||pr.k==='bolt'){const dx=(pr.x1-pr.x0)/d,dy=(pr.y1-pr.y0)/d,L=Math.max(3,z*.45);ctx.strokeStyle='#e8dcc0';ctx.lineWidth=Math.max(1,z*.05);ctx.beginPath();ctx.moveTo(p.x-dx*L,p.y-dy*L+(f<.5?L*.3:-L*.3));ctx.lineTo(p.x,p.y);ctx.stroke();continue}
     if(pr.k==='bullet'){ctx.fillStyle='#ffe58a';ctx.fillRect(p.x-1,p.y-1,Math.max(2,z*.1),Math.max(2,z*.1));continue}
-    if(pr.k==='fireball'||pr.k==='zap'||pr.k==='shadow'){const col=pr.k==='fireball'?['#fff5c0','#ff8a2a']:pr.k==='zap'?['#ffffff','#8fd8ff']:['#f0e0ff','#9a5aff'];const rr=z*(pr.k==='fireball'?.45:.35);
+    if(pr.k==='fireball'||pr.k==='zap'||pr.k==='shadow'||pr.k==='hex'){const col=pr.k==='fireball'?['#fff5c0','#ff8a2a']:pr.k==='zap'?['#ffffff','#8fd8ff']:pr.k==='hex'?(tick%4<2?['#d8ffb0','#3f8a2a']:['#e8c8ff','#6a2aa0']):['#f0e0ff','#9a5aff'];const rr=z*(pr.k==='fireball'?.45:.35);
       const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rr);g.addColorStop(0,col[0]);g.addColorStop(.45,col[1]);g.addColorStop(1,col[1]+'00');ctx.fillStyle=g;ctx.fillRect(p.x-rr,p.y-rr,rr*2,rr*2);
       if(R()<.5)addPart(x,y-arc,pr.k==='fireball'?'flame':pr.k==='zap'?'spark':'shadow');continue}
     if(pr.k==='magic'){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,z*.4);g.addColorStop(0,'#eaffef');g.addColorStop(.4,'#7dff9a');g.addColorStop(1,'#7dff9a00');ctx.fillStyle=g;ctx.fillRect(p.x-z*.4,p.y-z*.4,z*.8,z*.8);if(R()<.3)addPart(x,y-arc,'magic');continue}
@@ -2186,7 +2190,7 @@ function render(dt){
     if(birds.length<3&&R()<dt*.3)birds.push({x:-2,y:rnd(5,H-5),vx:rnd(2,4),vy:rnd(-.6,.6),n:ri(3,7)});
     if(z>=3)for(const b of birds){b.x+=b.vx*dt;b.y+=b.vy*dt;for(let k=0;k<b.n;k++){const bx=b.x-Math.abs(k-b.n/2)*.6,by=b.y+(k-b.n/2)*.45,p=w2s(bx,by);const fl=Math.sin(time*10+k)*z*.12;ctx.strokeStyle='#1e2228';ctx.lineWidth=Math.max(1,z*.06);ctx.beginPath();ctx.moveTo(p.x-z*.25,p.y-fl);ctx.lineTo(p.x,p.y);ctx.lineTo(p.x+z*.25,p.y-fl);ctx.stroke()}}
     birds=birds.filter(b=>b.x<W+4)}
-  drawBless(ctx,z,vis,time);drawShields(ctx,z,vis,time);drawHoles(ctx,z,time);drawMothership(ctx,z,time);drawNight(ctx,z,w,h,vis,time);
+  deadNight(ctx,z,o,w,h);drawBless(ctx,z,vis,time);drawV21(ctx,z,vis,time);drawShields(ctx,z,vis,time);drawHoles(ctx,z,time);drawMothership(ctx,z,time);drawNight(ctx,z,w,h,vis,time);
   // labels
   if(S.labels&&z>=2.2)for(const c of cities){if(c.dead||!vis(c.x,c.y,4))continue;const[bw,bh]=bSize({type:'hall'},c);const p=w2s(c.x,c.y-Math.min(bh,2.2)-.6);
     const fs=clamp(z*.9,11,16);ctx.font=`800 ${fs}px Nunito,sans-serif`;ctx.textAlign='center';
@@ -2496,7 +2500,7 @@ $('#newWorld').onclick=()=>{$('#pause').style.display='none';show('mapsel')};
 $('#toMenu').onclick=()=>{$('#pause').style.display='none';show('menu')};
 
 function updateHUD(){$('#year').textContent=`${year} г., ${MONTHS[Math.floor(mon%12)]}`;const c={};for(const u of units)if(!u.ship)c[u.race]=(c[u.race]||0)+1;for(const ct of cities)if(!ct.dead&&ct.vpop)c[ct.race]=(c[ct.race]||0)+Math.round(ct.vpop);
-  $('#pop').innerHTML=Object.keys(RACES).filter(k=>c[k]).map(k=>`<span><i style="background:${RACES[k].col}"></i>${RACES[k].name} ${fmtN(c[k])}</span>`).join('')+`<span><i style="background:#f4f4ef"></i>Звери ${animals.length}</span><span>Городов ${cities.length}</span>`;
+  $('#pop').innerHTML=Object.keys(RACES).filter(k=>c[k]).map(k=>`<span data-r="${k}"><i style="background:${RACES[k].col}"></i>${RACES[k].name} ${fmtN(c[k])}</span>`).join('')+`<span><i style="background:#f4f4ef"></i>Звери ${animals.length}</span><span>Городов ${cities.length}</span>`;
   {const se=$('#seasonI');if(se){const dk=darkness();se.textContent=G.seasons?`${{winter:'❄️',spring:'🌱',summer:'☀️',autumn:'🍂'}[season()]} ${isMob()?'':SEASON_N[season()]+' · '}${dk>.5?'🌙':dk>0?'🌆':'☀️'} · 🙏 ${Math.floor(FAITH)}`:`🙏 ${Math.floor(FAITH)}`}}
   if(sideMode&&sideMode!=='log'&&sideMode!=='hist')renderSide()}
 
@@ -2926,12 +2930,12 @@ function darkYear(){const und=raceCnt.undead||0,share=MAXU/6*1.3;
   const n=Math.floor(DARK/(und?8:12));if(n>0&&und<share){DARK-=n*(und?8:12);const ucs=cities.filter(c=>!c.dead&&c.race==='undead');
     if(ucs.length&&R()<.7){for(let k=0;k<n;k++){const c=pick(ucs);c.vpop=(c.vpop||0)+1}}
     else{const p=farPoint();if(p){for(let k=0;k<Math.min(n,6);k++){const u=spawnUnit('undead',p.x+rnd(-1,1),p.y+rnd(-1,1),20,null);if(S.fx)for(let j=0;j<3;j++)addPart(u.x,u.y,'shadow')}
-        if(!ucs.length&&!WEV.darkBorn){WEV.darkBorn=1;logEv('На краю мира, вдали от живых, из земли встали первые мертвецы. Тьма Мортаэля проснулась','war',p.x,p.y);for(const k of kings)if(!k.dead&&k.race==='elf'&&k.capital){logEv(`Совет мудрецов «${k.name}» поклялся очистить мир от тьмы`,'minor',k.capital.x,k.capital.y);break}}
+        if(!ucs.length&&!WEV.darkBorn){WEV.darkBorn=1;ach('u1');logEv('На краю мира, вдали от живых, из земли встали первые мертвецы. Тьма Мортаэля проснулась','war',p.x,p.y);for(const k of kings)if(!k.dead&&k.race==='elf'&&k.capital){logEv(`Совет мудрецов «${k.name}» поклялся очистить мир от тьмы`,'minor',k.capital.x,k.capital.y);ach('e6');break}}
         else if(!ucs.length&&und<5&&R()<.5)logEv('Из далёких безлюдных земель снова поднимаются мертвецы','minor',p.x,p.y)}}}
   else if(und>=share)DARK=Math.min(DARK,60);
   // павшие великие встают из мёртвых
   for(let k=FALLEN.length-1;k>=0;k--){if(R()>.4)continue;const f=FALLEN.splice(k,1)[0];const ucs=cities.filter(c=>!c.dead&&c.race==='undead');const p=ucs.length?pick(ucs):farPoint();if(!p)continue;
-    const u=spawnUnit('undead',p.x+rnd(-1,1),p.y+1,30,ucs.length?p:null);{const Q=UKIND[u.ukind];u.mhp/=Q.hp;u.str/=Q.str}undeadKind(u,f.kind);u.name=f.name;u.fam='';u.hero=1;u.heroT=UKIND[f.kind].n;u.bio=[];bio(u,`при жизни — ${f.title||'великий'} из народа «${RACES[f.race].name}»`);bio(u,'восстал из мёртвых по воле Мортаэля');
+    const u=spawnUnit('undead',p.x+rnd(-1,1),p.y+1,30,ucs.length?p:null);{const Q=UKIND[u.ukind];u.mhp/=Q.hp;u.str/=Q.str}undeadKind(u,f.kind);u.origRace=f.race;if(f.race==='human')ach('u8');if(f.race==='elf')ach('u9');u.name=f.name;u.fam='';u.hero=1;u.heroT=UKIND[f.kind].n;u.bio=[];bio(u,`при жизни — ${f.title||'великий'} из народа «${RACES[f.race].name}»`);bio(u,'восстал из мёртвых по воле Мортаэля');
     if(!WEV.fallLog||year-WEV.fallLog>6){WEV.fallLog=year;const fm=f.sex==='f';logEv(`${fm?'Павшая':'Павший'} ${f.title?f.title.toLowerCase()+' ':''}${f.name} ${f.fam} ${fm?'восстала':'восстал'} из мёртвых — теперь это ${UKIND[f.kind].n.toLowerCase()} на службе Владыки Тлена`,'war',u.x,u.y)}}
   // личи двигают науку нежити, рыцари смерти ведут армии
   for(const k of kings){if(k.dead||k.race!=='undead')continue;const L=units.filter(u=>u.king===k&&u.ukind==='lich').length;if(L)k.research+=L*6}}
@@ -3001,7 +3005,7 @@ function loreParas(t){const ss=t.match(/[^.!?]+[.!?]+(\s|$)/g)||[t];const out=[]
 let loreOff=null;
 function openLore(){const box=$('#loreList');
   box.innerHTML=`<div class="lore-title"><div class="orn">✦ ✦ ✦</div><h1>Лор мира богов</h1><div class="sub">Сказание о Создателе, Первых и Владыке Тлена</div><div class="hint">листай вниз ↓</div></div>`+
-    LORE.map((c,i)=>`<section class="lch" data-i="${i}"><div class="orn">— ${['I','II','III','IV','V','VI','VII','VIII','IX'][i]} —</div><h2>${c.t}</h2>${loreParas(c.x).map((p,k)=>`<p class="${k===0?'first':''}">${p}</p>`).join('')}</section>`).join('')+
+    LORE.map((c,i)=>`<section class="lch" data-i="${i}"><div class="orn">— ${['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV'][i]} —</div><h2>${c.t}</h2>${loreParas(c.x).map((p,k)=>`<p class="${k===0?'first':''}">${p}</p>`).join('')}</section>`).join('')+
     `<div class="lore-end"><div class="orn">✦</div><p>Так начался мир, который теперь в твоих руках, Создатель.</p></div>`;
   show('lore');const sc=$('#loreScroll');sc.scrollTop=0;
   const bg=$('#loreBg'),bx=bg.getContext('2d');loreOff=[document.createElement('canvas'),document.createElement('canvas')];for(const c of loreOff){c.width=240;c.height=150}
@@ -3021,12 +3025,12 @@ function openLore(){const box=$('#loreList');
 const isMob=()=>innerWidth<=700;
 { // выезжающее меню
   const d=document.createElement('div');d.id='drawer';d.innerHTML=`<div class="dwin"><h4>Мир богов</h4>
-  <button class="di" data-d="kings">🌍 Страны</button><button class="di" data-d="log">📜 Летопись</button><button class="di" data-d="hist">📈 История</button><button class="di" data-d="save">💾 Сохранить / загрузить</button>
+  <button class="di" data-d="kings">🌍 Страны</button><button class="di" data-d="log">📜 Летопись</button><button class="di" data-d="hist">📈 История</button><button class="di" data-d="ach">🏆 Достижения</button><button class="di" data-d="save">💾 Сохранить / загрузить</button>
   <div class="dsnd"><div class="dv"><button class="ib" id="dMt">Музыка</button><input type="range" id="dMv" min="0" max="100"></div><div class="dv"><button class="ib" id="dFt">Звуки</button><input type="range" id="dFv" min="0" max="100"></div></div>
   <button class="di" data-d="new">🌱 Новый мир</button><button class="di" data-d="menu">🏠 Главное меню</button></div>`;$('#game').appendChild(d);
   const close=()=>d.classList.remove('on');d.onclick=e=>{if(e.target===d)close()};
   const sync=()=>{$('#dMt').textContent='Музыка: '+(S.music?'вкл':'выкл');$('#dFt').textContent='Звуки: '+(S.sfx?'вкл':'выкл');$('#dMv').value=Math.round(S.musicVol*100);$('#dFv').value=Math.round(S.sfxVol*100)};
-  d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;close();if(k==='kings'||k==='log'||k==='hist'){if(sideMode!==k)toggleSide(k)}else if(k==='save')openSaves('game');else if(k==='new')$('#newWorld').click();else if(k==='menu')$('#toMenu').click()});
+  d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const k=b.dataset.d;close();if(k==='kings'||k==='log'||k==='hist'){if(sideMode!==k)toggleSide(k)}else if(k==='ach')openAch();else if(k==='save')openSaves('game');else if(k==='new')$('#newWorld').click();else if(k==='menu')$('#toMenu').click()});
   $('#dMt').onclick=()=>{S.music=S.music?0:1;saveS();auInit();auApply();sync()};$('#dFt').onclick=()=>{S.sfx=S.sfx?0:1;saveS();auInit();auApply();sync()};
   $('#dMv').oninput=e=>{S.musicVol=e.target.value/100;S.music=1;saveS();auInit();auApply()};$('#dFv').oninput=e=>{S.sfxVol=e.target.value/100;S.sfx=1;saveS();auInit();auApply()};
   const mb=$('#menuBtn'),old=mb.onclick;mb.onclick=e=>{if(isMob()){sync();d.classList.add('on')}else old(e)};
@@ -3054,6 +3058,303 @@ function godShield(wx,wy){const c=cities.filter(o=>!o.dead).sort((a,b)=>Math.hyp
 function drawShields(ctx,z,vis,time){for(const c of cities){if(c.dead||!(c.shieldY>year)||!vis(c.x,c.y,c.R+4))continue;const p=w2s(c.x,c.y),r=(c.R+1.5)*z;ctx.strokeStyle=`rgba(255,226,130,${.5+.2*Math.sin(time*3)})`;ctx.lineWidth=Math.max(1.5,z*.12);ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.8,0,0,7);ctx.stroke();ctx.fillStyle='rgba(255,226,130,.07)';ctx.fill()}}
 function shieldMul(t){return t&&t.city&&t.city.shieldY>year?.25:1}
 $$('#seasSeg button').forEach(b=>b.onclick=()=>{selSeasons=+b.dataset.v;$$('#seasSeg button').forEach(x=>x.classList.toggle('on',x===b))});
+
+/* ================= версия 2.1: союзы рас, магия, машины гномов, тайна тумана, маги нежити, достижения ================= */
+let CORPSES=[],UTHREAT=false,BAT=new Map(),deadCv=null,deadCtx=null,deadN=0,deadT=-999;
+const MAGEW=new Set(['firemage','stormmage','lightmage']);
+const UMAGE={wail:'Плакальщик',archi:'Костяной зодчий',stitch:'Сшиватель'};
+Object.assign(WEAP,{
+  lightmage:{name:'Маг света',range:8,dmg:[5,8],cd:11,proj:'magic',mage:'#fff2a0'},
+  wail:{name:'Плакальщик',range:6,dmg:[3,5],cd:14,proj:'shadow',mage:'#d08aff'},
+  archi:{name:'Костяной зодчий',range:6,dmg:[3,5],cd:14,proj:'shadow',mage:'#efe6d2'},
+  stitch:{name:'Сшиватель',range:6,dmg:[3,5],cd:14,proj:'shadow',mage:'#8a6aa0'},
+  firecat:{name:'Огненная катапульта',range:12,dmg:[12,16],cd:26,proj:'fireball',splash:2,veh:1,hp:45,speed:.5},
+  ballista:{name:'Баллиста',range:14,dmg:[14,20],cd:18,proj:'bolt',veh:1,hp:40,speed:.55},
+  driller:{name:'Паровой бурильщик',range:0,dmg:[16,24],cd:8,veh:1,hp:130,speed:.6},
+  mech:{name:'Механический страж',range:0,dmg:[8,12],cd:5,veh:1,hp:90,speed:.8}});
+WEAP.shaman.name='Тёмный шаман';WEAP.shaman.mage='#8a3ad0';WEAP.shaman.proj='hex';PSPEED.hex=1.3;
+Object.assign(UKIND,{colossus:{n:'Костяной великан',hp:9,str:4,spd:.6,col:'#e8e2d2',sc:2.2},woven:{n:'Сплетённый',hp:12,str:3.4,spd:.5,col:'#6a5a7a',sc:2.4}});
+CAUSES.alien='пропал в тумане';
+function reKind(u,kind){const Q=UKIND[u.ukind];if(Q){u.mhp/=Q.hp;u.str/=Q.str}undeadKind(u,kind);return u}
+const KI=id=>kings.find(k=>k.id===id);
+function wst(){if(!WEV.st)WEV.st={heal:0,lull:-99,tree:0};return WEV.st}
+
+/* ---------- достижения ---------- */
+const ACH=[
+ ['h1','human','🔥','Первый огонь','Люди основали первый город'],['h2','human','✨','Ученик Леса','У людей появился первый маг'],['h3','human','🎵','Песнь о герое','Родился великий герой людей'],
+ ['h4','human','⚒️','Железный век','Люди вступили в железный век'],['h5','human','🏙️','Город огней','Город людей вырос больше тысячи жителей'],['h6','human','🚂','Стальной путь','По миру пошёл первый поезд'],
+ ['h7','human','✈️','Крылья','Люди подняли в небо первый самолёт'],['h8','human','☢️','Солнце в руках','Люди изобрели атомную бомбу'],['h9','human','🌫️','Пепел','Атомная бомба упала на землю'],
+ ['h10','human','🚀','Шаг к звёздам','Люди вышли в космос'],['h11','human','🔴','Красная планета','Люди полетели на Марс'],['h12','human','👑','Империя','Одно царство людей владеет десятью городами'],
+ ['h13','human','🤝','Вечная дружба','Союз людей и эльфов продержался сто лет'],['h14','human','🤖','Восстание машин','Люди создали машины, и те восстали'],['h15','human','⚔️','Человек против тьмы','Герой из людей сразил лича',1],
+ ['e1','elf','🌿','Благословенная земля','Эльфийский город получил благословение'],['e2','elf','🌟','Светлый','Родился эльф-маг огромной силы',1],['e3','elf','💚','Исцеление','Эльфы вернули жизнь тысяче клеток мёртвой земли'],
+ ['e4','elf','🌳','Древо мира','Эльфы вырастили Древо мира',1],['e5','elf','📖','Учитель','Эльфы научили магии первого человека'],['e6','elf','🕯️','Клятва Совета','Старейшины эльфов поклялись сражаться с тьмой'],
+ ['e7','elf','🛡️','Плечом к плечу','Эльфы и люди вместе отбили мёртвых'],['e8','elf','🎶','Песня громче плача','Эльфийский маг прервал Колыбельную',1],['e9','elf','⏳','Долгий век','Эльф прожил четыреста лет'],
+ ['e10','elf','🕊️','Искупление','Эльфы вернули к жизни павшего героя',1],
+ ['u1','undead','💀','Тьма проснулась','В мире встали первые мертвецы'],['u2','undead','📕','Первый лич','Павший мудрец восстал личом'],['u3','undead','🗡️','Рыцарь смерти','Павший воин восстал рыцарем смерти'],
+ ['u4','undead','🌙','Колыбельная','Плакальщик спел, и мёртвые восстали'],['u5','undead','⚰️','Сотня спящих','Одна Колыбельная подняла сотню павших',1],['u6','undead','🦴','Кости зодчего','Построен первый костяной великан'],
+ ['u7','undead','🧵','Сплетённый','Сшиватели сплели огромное существо'],['u8','undead','🧟','Павший герой людей','Героя людей подняли из мёртвых'],['u9','undead','🥀','Павший герой эльфов','Героя эльфов подняли из мёртвых',1],
+ ['u10','undead','🏚️','Мёртвый город','Нежить уничтожила живой город'],['u11','undead','☠️','Пик тьмы','В мире разом две тысячи мертвецов'],['u12','undead','🌑','Великая тьма','Тьма покрыла весь мир'],
+ ['u13','undead','🌘','Затмение','Солнце погасло на целый год',1],['u14','undead','⚱️','Конец царства','Нежить стёрла целое царство'],['u15','undead','🕸️','Мир мёртвых','Нежить уничтожила все живые народы',1],
+ ['o1','orc','🪓','Первая орда','Орки основали первый лагерь'],['o2','orc','🗿','Великан','В орде родился великан'],['o3','orc','🔮','Тёмный шаман','У орков появился первый шаман'],
+ ['o4','orc','💢','Ярость','Орки стёрли с лица земли чужой город'],['o5','orc','🩸','Война со всеми','Орки воюют сразу со всеми народами'],['o6','orc','⚡','Против Владыки','Орки разрушили город нежити'],
+ ['o7','orc','🥁','Великая Орда','Все кланы орков объединились',1],['o8','orc','👁️','Шёпот','Шаман ответил на голос Владыки',1],
+ ['d1','dwarf','⛰️','Подгорное царство','Гномы основали первый город'],['d2','dwarf','☄️','Огненная катапульта','Гномы построили огненную катапульту'],['d3','dwarf','⚙️','Паровой бурильщик','Гномы построили машину, идущую сквозь скалу'],
+ ['d4','dwarf','🤖','Механический страж','Гномы собрали механического стража'],['d5','dwarf','🚪','Гора укрыла','Гномы переждали осаду в подземных чертогах'],['d6','dwarf','🤝','Редкий союз','Гномы заключили союз с другим народом'],
+ ['d7','dwarf','💎','Сердце Горы','Гномы нашли древнюю кузню Дочери Камня',1],['d8','dwarf','🪙','Золотые жилы','Гномы накопили огромную казну'],
+ ['a1','alien','👣','Свидетель','Любопытный вошёл в туман и не вернулся'],['a2','alien','🔎','Расследование','Тело нашли, началось расследование'],['a3','alien','💡','Тайна раскрыта','Народ узнал о пришельцах и пошёл войной'],
+ ['a4','alien','🛸','Вторжение','Пришельцы сами вышли из тумана в бой'],['a5','alien','🌀','Похищение','Пришельцы забрали жителя с собой']
+].map(a=>({id:a[0],r:a[1],ic:a[2],n:a[3],d:a[4],rare:!!a[5]}));
+const ACH_R=[['human','Люди'],['elf','Эльфы'],['undead','Нежить'],['orc','Орки'],['dwarf','Гномы'],['alien','Пришельцы']];
+let ACHD={};try{ACHD=JSON.parse(localStorage.getItem('mb_ach')||'{}')||{}}catch(e){ACHD={}}
+let achQ=[],achBusy=false;
+function ach(id){if(ACHD[id])return;const a=ACH.find(x=>x.id===id);if(!a)return;ACHD[id]={y:year};try{localStorage.setItem('mb_ach',JSON.stringify(ACHD))}catch(e){}achQ.push(a);achShow();if($('#achv.on'))achRender()}
+function achShow(){if(achBusy||!achQ.length)return;achBusy=true;const a=achQ.shift();const d=document.createElement('div');d.id='achT';d.innerHTML=`<span class="ai">${a.ic}</span><span><small>Достижение открыто</small><b>${a.n}</b></span>`;document.body.appendChild(d);
+  try{if(typeof auPlay==='function'&&G)auPlay('chime',cam.x,cam.y,1)}catch(e){}setTimeout(()=>{d.classList.add('out');setTimeout(()=>{d.remove();achBusy=false;achShow()},500)},3200)}
+let achRace='human';
+function openAch(r){if(r&&ACH_R.some(x=>x[0]===r))achRace=r;$('#achv').classList.add('on');achRender()}
+function achRender(){const all=ACH.length,got=ACH.filter(a=>ACHD[a.id]).length;$('#achCnt').textContent=`${got} из ${all}`;
+  $('#achTabs').innerHTML=ACH_R.map(([r,n])=>{const L=ACH.filter(a=>a.r===r),g=L.filter(a=>ACHD[a.id]).length;return`<button data-r="${r}" class="${r===achRace?'on':''}">${n} <small>${g}/${L.length}</small></button>`}).join('');
+  $('#achList').innerHTML=ACH.filter(a=>a.r===achRace).map(a=>{const o=ACHD[a.id],hid=a.rare&&!o;return`<div class="ach${o?' on':''}"><span class="ai">${hid?'❔':a.ic}</span><span class="at"><b>${hid?'???':a.n}</b><small>${hid?'Редкое событие. Откроется само, если повезёт':a.d}${o?` · ${o.y} г.`:''}</small></span>${a.rare?'<span class="rr">редкое</span>':''}</div>`}).join('');
+  $$('#achTabs button').forEach(b=>b.onclick=()=>{achRace=b.dataset.r;achRender()})}
+{const st=document.createElement('style');st.textContent=`
+#achT{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:80;display:flex;gap:12px;align-items:center;background:linear-gradient(#3b2d0d,#1a1406);border:2px solid #f0c24b;border-radius:16px;padding:9px 16px 9px 12px;box-shadow:0 0 28px #f0c24b88;animation:achIn .5s;pointer-events:none;max-width:92vw}
+#achT.out{opacity:0;transform:translate(-50%,-14px);transition:.5s}#achT .ai{font-size:30px}#achT small{display:block;color:#f0c24b;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}#achT b{font-size:16px;color:#fff}
+@keyframes achIn{from{opacity:0;transform:translate(-50%,-20px) scale(.9)}}
+#achv{position:fixed;inset:0;z-index:70;background:#000b;display:none;align-items:center;justify-content:center}#achv.on{display:flex}
+#achv .aw{background:var(--panel);border:2px solid var(--line);border-radius:18px;width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;padding:14px 14px 10px}
+#achv .ah{display:flex;justify-content:space-between;align-items:center;gap:8px}#achv h2{color:var(--gold);font-size:26px}#achCnt{color:var(--mute);font-weight:800}
+#achX{width:38px;height:38px;border-radius:12px;background:var(--panel2);font-size:18px}
+#achTabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 8px;scrollbar-width:none}#achTabs button{flex:none;padding:7px 12px;border-radius:10px;background:var(--panel2);font-weight:800;color:var(--mute)}#achTabs button.on{color:#1b1405;background:var(--gold)}#achTabs small{opacity:.75}
+#achList{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px;padding:2px 2px 8px}
+.ach{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--panel2);opacity:.38;border:1px solid transparent}
+.ach .ai{font-size:28px;filter:grayscale(1)}.ach .at{flex:1;min-width:0}.ach b{display:block;font-size:15px}.ach small{color:var(--mute);font-size:12.5px}.ach .rr{font-size:10.5px;font-weight:800;color:#d8b0ff;border:1px solid #d8b0ff66;border-radius:8px;padding:2px 6px;align-self:flex-start}
+.ach.on{opacity:1;border-color:#f0c24b;background:linear-gradient(135deg,#2c3a24,#2a2410);animation:achGlow 2.6s ease-in-out infinite}.ach.on .ai{filter:none;text-shadow:0 0 12px #ffe08a}.ach.on b{color:#ffe08a}
+@keyframes achGlow{0%,100%{box-shadow:0 0 8px #f0c24b44,inset 0 0 10px #f0c24b18}50%{box-shadow:0 0 20px #f0c24b99,inset 0 0 16px #f0c24b33}}
+#pop span[data-r]{cursor:pointer}`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='achv';d.innerHTML=`<div class="aw"><div class="ah"><div><h2>Достижения</h2><span id="achCnt"></span></div><button id="achX">✕</button></div><div id="achTabs"></div><div id="achList"></div></div>`;document.body.appendChild(d);
+  d.onclick=e=>{if(e.target===d)d.classList.remove('on')};$('#achX').onclick=()=>d.classList.remove('on');
+  const lb=$('#loreBtn');if(lb){const b=document.createElement('button');b.className='mbtn alt';b.id='achBtn';b.textContent='Достижения';lb.after(b);b.onclick=()=>openAch()}
+  $('#pop').addEventListener('click',e=>{const s=e.target.closest('span[data-r]');if(s){e.stopImmediatePropagation();openAch(s.dataset.r)}},true)}
+
+/* ---------- обёртки ---------- */
+{const _sp=spawnUnit;spawnUnit=function(race,x,y,age,city,par,par2){const u=_sp(race,x,y,age,city,par,par2);
+  if(race==='elf'&&!age&&city&&R()<.004){u.bright=1;u.life*=1.3;logEv(`В городе ${city.name} родился Светлый — от его первого крика расцвели цветы`,'era',x,y);ach('e2')}
+  if(race==='orc'&&city&&city.king&&city.king.era>=1&&R()<.035){u.ogiant=1;u.mhp*=4;u.hp=u.mhp;u.str*=2.2;ach('o2')}
+  return u}}
+{const _aw=assignWeapon;assignWeapon=function(u){if(u.umage){u.weapon=u.umage;return}_aw(u);const k=u.king,e=k?k.era:0;
+  if(u.bright){u.weapon='lightmage';u.mhp*=3;u.hp=u.mhp;u.str*=1.6;if(!u.hero)makeHero(u,'Светлый маг',true);return}
+  if(u.race==='elf'&&MAGEW.has(u.weapon)&&R()<.3)u.weapon='lightmage';
+  if(u.race==='human'&&e>=1&&k){const ties=kings.some(o=>!o.dead&&o.race==='elf'&&(pacts.get(pkey(k,o))||{}).trade);if(R()<.012+(ties?.035:0)){u.weapon=pick(['firemage','stormmage','lightmage']);ach('h2');if(ties)ach('e5')}}
+  if(u.race==='orc'&&e>=1&&u.weapon!=='shaman'&&R()<.05)u.weapon='shaman';if(u.weapon==='shaman')ach('o3')}}
+{const _vf=vehicleFor;vehicleFor=function(r,e){if(r==='dwarf'){const x=R();if(e>=4)return x<.3?'steamtank':x<.5?'driller':x<.7?'mech':x<.85?'firecat':'ballista';if(e>=3)return x<.35?'cannon':x<.6?'ballista':x<.8?'firecat':'mech';if(e>=2)return x<.45?'catapult':x<.75?'ballista':'firecat';return null}return _vf(r,e)}}
+{const _sv=spawnVehicle;spawnVehicle=function(c,w){const u=_sv(c,w);if(w==='firecat')ach('d2');else if(w==='driller')ach('d3');else if(w==='mech')ach('d4');else if(w==='plane'&&c.race==='human')ach('h7');return u}}
+{const _mh=makeHero;makeHero=function(u,t,q){const was=u.hero;_mh(u,t,q);if(!was&&u.race==='human')ach('h3')}}
+{const _k=kill;kill=function(u,by,cause){if(u.dead)return;
+  if(u.race&&!u.veh&&!u.ship&&!u.sp){CORPSES.push({x:u.x,y:u.y,t:tick,r:u.race});if(CORPSES.length>2500)CORPSES.splice(0,500)}
+  if(u.ukind==='lich'&&by&&by.hero&&by.race==='human'&&!by.dead){ach('h15');logEv(`${by.heroT||'Герой'} ${by.name} ${by.sex==='f'?'сразила':'сразил'} лича ${u.name}. ${by.sex==='f'?'О ней':'О нём'} будут петь`,'era',u.x,u.y)}
+  if(u.race==='undead'&&by&&(by.race==='elf'||by.race==='human')){const key=(u.x>>3)*1000+(u.y>>3);const b=BAT.get(key)||{elf:0,human:0};b[by.race]++;BAT.set(key,b);if(b.elf>=5&&b.human>=5)ach('e7')}
+  _k(u,by,cause)}}
+{const _h=hit;hit=function(t,dmg,by){if(by&&by.rageT>tick)dmg*=1.35;if(by&&t.race==='undead'&&MAGEW.has(by.weapon))dmg*=by.weapon==='lightmage'?2:1.4;_h(t,dmg,by)}}
+{const _ho=hostile;hostile=function(a,b){if(a.hid||b.hid)return false;
+  if(UTHREAT&&a.king&&b.king&&((a.race==='elf'&&b.race==='human')||(a.race==='human'&&b.race==='elf')))return false;return _ho(a,b)}}
+{const _su=stepUnit;stepUnit=function(u){
+  if(u.hid){const c=u.city;if(!c||c.dead||!c.bunker){u.hid=0}else{u.age+=DT;u.x=c.x+((u.id%7)-3)*.2;u.y=c.y+.5;if(u.age>u.life)kill(u);return}}
+  if(u.curious){const ac=CI[u.curious];if(!ac||ac.dead||u.tgt){u.curious=0}else{u.tx=ac.x;u.ty=ac.y;u.th='think';u.thT=tick+10;go(u,.2*RACES[u.race].speed);
+      if(Math.hypot(ac.x-u.x,ac.y-u.y)<ac.R+3)witness(u,ac);return}}
+  _su(u)}}
+{const _fc=foundCity;foundCity=function(u,q){const c=_fc(u,q);if(c.race==='orc'){const r=6;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const X=Math.floor(c.x)+dx,Y=Math.floor(c.y)+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X,t=G.t[i];
+      if(t===T.GRASS||t===T.FOREST||t===T.TUNDRA){if(dx*dx+dy*dy>(r-1.2)**2&&R()<.35)ignite(i);else setTile(i,T.ASH)}}
+    if(!WEV.orcBurn||year-WEV.orcBurn>15){WEV.orcBurn=year;logEv(`Орки выжгли поле и на пепелище заложили лагерь ${c.name}`,'minor',c.x,c.y)}}return c}}
+{const _hd=healDone;healDone=function(u,i){const was=G.t[i]===T.DEAD;_hd(u,i);if(was){const s=wst();s.heal+=3;if(s.heal>=1000)ach('e3')}}}
+{const _ne=nukeExplode;nukeExplode=function(x,y,r){ach('h9');return _ne(x,y,r)}}
+{const _sm=startMachines;startMachines=function(c){const r=_sm(c);if(WEV.mach)ach('h14');return r}}
+{const _sd=startDarkness;startDarkness=function(){const r=_sd();ach('u12');return r}}
+{const _si=startInvasion;startInvasion=function(x,y){const r=_si(x,y);if(WEV.inv)ach('a4');return r}}
+{const _ct=cityTitle;cityTitle=function(c){return c.bunker?'Укрылись в подземных чертогах':_ct(c)}}
+{const _dk=darkness;darkness=function(){if(WEV&&WEV.ecl>year)return .8;return _dk()}}
+{const _um=undeadMul;undeadMul=function(a){let m=_um(a);if(a&&a.race==='undead'&&WEV&&WEV.ecl>year)m*=1.3;return m}}
+
+/* ---------- магия: каждые ~2,5 секунды у каждого мага ---------- */
+function magicTick(){if(tick%5)return;for(const u of units){if(u.dead||u.veh||u.hid||(tick+u.id)%25>=5)continue;const w=u.weapon;
+  if(MAGEW.has(w))mageAct(u);else if(w==='shaman')shamanAct(u);else if(u.umage)undeadMageAct(u);else if(u.ukind==='woven'&&(tick+u.id)%25===0){let n=0;each(u.x,u.y,1.9,e=>{if(e.race&&e!==u&&hostile(u,e)){hit(e,5*u.str,u);n++}});if(n&&S.fx)for(let k=0;k<4;k++)addPart(u.x+rnd(-1,1),u.y,'shadow')}}}
+function mageAct(u){const c=u.city;if(u.tgt&&!u.tgt.dead)return;if(!c||c.dead)return;const fx_=(k)=>{if(S.fx)for(let j=0;j<5;j++)addPart(u.x+rnd(-.5,.5),u.y-.6,k)};
+  // вода: тушит пожары рядом с городом
+  let put=0;for(const i of activeFires){const x=i%W,y=(i/W)|0;if(Math.hypot(x-c.x,y-c.y)<c.R+5&&Math.hypot(x-u.x,y-u.y)<9){fire[i]=0;activeFires.delete(i);put++;if(S.fx)addPart(x+.5,y+.5,'heal');if(put>=6)break}}
+  if(put){u.th='fire';u.thT=tick+20;if(!c.magLogF||year-c.magLogF>12){c.magLogF=year;logEv(`Маги города ${c.name} призвали воду и потушили пожар`,'minor',c.x,c.y)}return}
+  // восстановление зданий
+  const b=c.buildings.find(b=>b.mhp&&b.hp<b.mhp*.85&&Math.hypot(b.x+.5-u.x,b.y+1-u.y)<8);if(b){b.hp=Math.min(b.mhp,b.hp+b.mhp*.25);u.th='repair';u.thT=tick+20;fx_('magic');return}
+  // лечение
+  const h=near(u.x,u.y,5,e=>e.race&&e.city===c&&!e.veh&&e.hp<e.mhp*.6);if(h){h.hp=Math.min(h.mhp,h.hp+h.mhp*.4);u.th='heal';u.thT=tick+20;if(S.fx)for(let j=0;j<4;j++)addPart(h.x,h.y-.6,'heal');return}
+  // щит над городом в осаде
+  if(c.alarm&&!(c.shieldY>year)&&(c.magSh||-99)<year-12&&R()<.15){c.shieldY=year+1;c.magSh=year;logEv(`Маги города ${c.name} подняли над ним магический щит`,'era',c.x,c.y);fx_('magic');return}
+  // искупление павших героев
+  if(u.race==='elf'&&R()<.03){const f=near(u.x,u.y,7,e=>e.race==='undead'&&e.hero&&e.origRace&&e.origRace!=='undead');if(f){const oc=cities.filter(o=>!o.dead&&o.race===f.origRace).sort((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0];if(oc){
+    f.dead=true;const n=spawnUnit(f.origRace,f.x,f.y,30,oc);n.name=f.name;makeHero(n,'Искуплённый',true);if(S.fx)for(let j=0;j<10;j++)addPart(f.x+rnd(-.6,.6),f.y-.5,'heal');logEv(`Свет эльфа ${u.name} вырвал ${f.name} из власти Тлена. Павший снова жив`,'era',f.x,f.y);ach('e10');return}}}
+  // рост: урожай и лес
+  if(R()<.3){c.food+=1.5;fx_('heal')}}
+function shamanAct(u){const k=u.king;if(R()<.0007&&!WEV.whisperY){WEV.whisperY=year;const x=u.x,y=u.y,nm=u.name;u.dead=true;const l=spawnUnit('undead',x,y,30,null);reKind(l,'lich');l.name=nm;l.hero=1;l.heroT='Лич';l.origRace='orc';if(S.fx)for(let j=0;j<12;j++)addPart(x+rnd(-.6,.6),y-.5,'shadow');logEv(`Шаман ${nm} ${u.sex==='f'?'ответила':'ответил'} на шёпот Владыки и ${u.sex==='f'?'ушла':'ушёл'} к мёртвым`,'war',x,y);ach('o8');return}
+  const ally=[];each(u.x,u.y,5,e=>{if(e.race==='orc'&&e.king===k&&!e.veh)ally.push(e)});
+  if(u.tgt&&!u.tgt.dead){for(const e of ally)if(R()<.5){e.rageT=tick+80}if(S.fx)for(let j=0;j<3;j++)addPart(u.x+rnd(-1,1),u.y-.5,R()<.5?'shadow':'heal');const t=u.tgt;if(Math.hypot(t.x-u.x,t.y-u.y)<7){t.hp-=2;if(t.hp<=0)kill(t,u)}return}
+  const h=ally.find(e=>e.hp<e.mhp*.6);if(h){h.hp=Math.min(h.mhp,h.hp+h.mhp*.35);if(S.fx)for(let j=0;j<4;j++)addPart(h.x,h.y-.6,'heal')}}
+function corpsesNear(x,y,r){const out=[];for(const c of CORPSES)if(tick-c.t<900&&Math.abs(c.x-x)<r&&Math.abs(c.y-y)<r&&Math.hypot(c.x-x,c.y-y)<r)out.push(c);return out}
+function useCorpses(L){const s=new Set(L);CORPSES=CORPSES.filter(c=>!s.has(c))}
+function undeadMageAct(u){const m=u.umage;
+  if(m==='wail'){const s=wst();if(year-s.lull<25||R()>.35)return;const L=corpsesNear(u.x,u.y,10);if(L.length<12)return;s.lull=year;
+    const el=near(u.x,u.y,10,e=>e.race==='elf'&&MAGEW.has(e.weapon));if(el&&R()<.5){u.hp-=u.mhp*.6;fx.push({k:'ring',x:u.x,y:u.y,t0:performance.now()});logEv(`Эльфийский маг ${el.name} запел — и его песня заглушила Колыбельную`,'era',u.x,u.y);ach('e8');if(u.hp<=0)kill(u,el);return}
+    const n=Math.min(L.length,150);for(let k=0;k<n;k++){const c=L[k];const z=spawnUnit('undead',c.x,c.y,20,u.city&&!u.city.dead?u.city:null);if(!z.city)z.king=u.king;if(S.fx&&k<40)addPart(c.x,c.y-.3,'shadow')}
+    useCorpses(L.slice(0,n));fx.push({k:'lull',x:u.x,y:u.y,t0:performance.now()});try{auPlay('rumble',u.x,u.y,.8)}catch(e){}
+    logEv(`${u.sex==='f'?'Плакальщица':'Плакальщик'} ${u.name} ${u.sex==='f'?'спела':'спел'} Колыбельную. С поля битвы поднялись ${n} павших`,'war',u.x,u.y);ach('u4');if(n>=100)ach('u5');return}
+  if(m==='archi'){if((u.mageT||0)>tick)return;const k=u.king;const mine=units.filter(e=>e.king===k&&!e.dead).length;if(mine>90&&R()>.15)return;const L=corpsesNear(u.x,u.y,8);if(L.length<8)return;
+    useCorpses(L.slice(0,8));u.mageT=tick+500;const g=spawnUnit('undead',u.x+u.dir,u.y,30,u.city&&!u.city.dead?u.city:null);if(!g.city)g.king=k;reKind(g,'colossus');g.name='Костяной великан';
+    if(S.fx)for(let j=0;j<12;j++)addPart(g.x+rnd(-1,1),g.y-.5,'debris');if(!WEV.colLog||year-WEV.colLog>8){WEV.colLog=year;logEv(`Костяной зодчий ${u.name} ${u.sex==='f'?'сложила':'сложил'} из костей павших великана`,'war',u.x,u.y)}ach('u6');return}
+  if(m==='stitch'){if((u.mageT||0)>tick)return;const sm=[];each(u.x,u.y,3.5,e=>{if(e.race==='undead'&&e.king===u.king&&!e.hero&&!e.umage&&(e.ukind==='skel'||e.ukind==='zomb')&&sm.length<5)sm.push(e)});if(sm.length<5)return;
+    u.mageT=tick+600;for(const e of sm){e.dead=true;if(S.fx)addPart(e.x,e.y-.4,'shadow')}const g=spawnUnit('undead',u.x,u.y,30,u.city&&!u.city.dead?u.city:null);if(!g.city)g.king=u.king;reKind(g,'woven');g.name='Сплетённый';
+    if(!WEV.wovLog||year-WEV.wovLog>8){WEV.wovLog=year;logEv(`Сшиватель ${u.name} ${u.sex==='f'?'сплела':'сплёл'} пятерых мертвецов в одно чудовище`,'war',u.x,u.y)}ach('u7')}}
+
+/* ---------- бункеры гномов ---------- */
+function bunkerTick(){if(tick%40)return;buildGrid();for(const c of cities){if(c.dead||c.race!=='dwarf')continue;let en=0,def=0;each(c.x,c.y,c.R+8,e=>{if(!e.race)return;if(e.city===c){if(!e.hid)def++;return}if(e.king&&c.king&&(e.king.wars.has(c.king.id)||e.race==='undead')||e.race==='undead')en++});
+  if(!c.bunker&&en>=Math.max(8,def*1.6)&&def>0){c.bunker=true;c.bunkerT=tick;c.bunkerQ=0;for(const u of units)if(u.city===c&&!u.veh&&!u.dead){u.hid=1;u.tgt=null;u.march=null}logEv(`Враг слишком силён: гномы города ${c.name} ушли в подземные чертоги и заперли ворота`,'war',c.x,c.y);terrDirty=true}
+  else if(c.bunker){if(en<3)c.bunkerQ++;else c.bunkerQ=0;if(c.bunkerQ>=4&&tick-c.bunkerT>200){c.bunker=false;for(const u of units)if(u.city===c)u.hid=0;logEv(`Опасность миновала: гномы города ${c.name} вышли из-под горы`,'peace',c.x,c.y);ach('d5')}}}}
+{const _cs=checkSiege;checkSiege=function(c){if(c.bunker)return;const kc=c.king,was=c.dead;const before=c.race;_cs(c);if(c.dead&&!was){
+  const r=c.R+2;let und=0,orc=0;each(c.x,c.y,r,e=>{if(e.race==='undead')und++;else if(e.race==='orc'&&e.city!==c)orc++});
+  if(und>=4&&before!=='undead'){ach('u10');if(kc&&!kc.cities.filter(o=>!o.dead).length)ach('u14')}
+  if(orc>=4){ach('o4');if(before==='undead')ach('o6')}}}}
+
+/* ---------- тайна тумана ---------- */
+function witness(u,ac){u.curious=0;fx.push({k:'beam',x:u.x,y:u.y,t0:performance.now()});const vk=u.king,nm=u.name,cn=u.city?u.city.name:'',x=u.x,y=u.y;
+  kill(u,null,'alien');decor.push({x:Math.floor(x),y:Math.floor(y),t:year,k:'body'});if(!WEV.wits)WEV.wits=[];if(vk)WEV.wits.push({k:vk.id,ak:ac.king.id,x,y,t:year+ri(1,3),n:nm,c:cn});ach('a1')}
+function alienYear(){if(!WEV.wits)WEV.wits=[];
+  for(const ac of cities){if(ac.dead||ac.race!=='alien')continue;for(const oc of cities){if(oc.dead||oc.race==='alien'||!oc.king||oc.king.wars.has(ac.king.id))continue;const d=Math.hypot(oc.x-ac.x,oc.y-ac.y);if(d>42||R()>.05)continue;
+    const v=units.find(e=>e.city===oc&&!e.dead&&!e.veh&&!e.hero&&!e.hid&&e.age>=ADULT&&!e.march&&!e.curious&&e.job!=='guard');if(v){v.curious=ac.id;v.tgt=null;v.path=null}}}
+  WEV.wits=WEV.wits.filter(w=>{if(year<w.t)return true;const k=KI(w.k),ak=KI(w.ak);if(!k||k.dead||!ak||ak.dead)return false;
+    logEv(`У края серебристого тумана нашли тело: ${w.n}${w.c?' из города '+w.c:''}. На коже — тонкий обожжённый след. «${k.name}» начали расследование`,'city',w.x,w.y);ach('a2');
+    k.inv=k.inv||{};k.inv[ak.id]=(k.inv[ak.id]||0)+1;if(k.inv[ak.id]>=2||R()<.35){if(!k.wars.has(ak.id)){declareWar(k,ak,'тайна тумана раскрыта',true);logEv(`«${k.name}» раскрыли тайну тумана: там прячутся пришельцы! Началась война`,'war',w.x,w.y);ach('a3')}}return false});
+  for(const ak of kings){if(ak.dead||ak.race!=='alien'||!ak.cities.length||R()>.006)continue;const sa=strength(ak);const tg=kings.filter(o=>!o.dead&&o!==ak&&o.race!=='alien'&&o.race!=='undead'&&o.cities.length&&!ak.wars.has(o.id)&&strength(o)<sa*1.5).sort((a,b)=>minCityDist(ak,a)-minCityDist(ak,b))[0];
+    if(tg){declareWar(ak,tg,'пришельцы решили, что этот народ им мешает',true);logEv(`Из серебристого тумана поднялись корабли: «${ak.name}» напали на «${tg.name}»`,'war',ak.capital&&ak.capital.x,ak.capital&&ak.capital.y);ach('a4')}}}
+
+/* ---------- годовой цикл 2.1 ---------- */
+function v21Year(){const und=(raceCnt.undead||0)+cities.filter(c=>!c.dead&&c.race==='undead').reduce((s,c)=>s+(c.vpop||0),0);UTHREAT=(raceCnt.undead||0)>=40;BAT.clear();CORPSES=CORPSES.filter(c=>tick-c.t<900);
+  // маги нежити
+  const um=units.filter(u=>!u.dead&&u.umage);const cnt=m=>um.filter(u=>u.umage===m).length;const pool=()=>units.filter(u=>!u.dead&&u.race==='undead'&&!u.hero&&!u.umage&&!u.veh&&(u.ukind==='zomb'||u.ukind==='skel'));
+  const mk=(m,txt)=>{const p=pool();if(!p.length)return;const u=pick(p),f=u.sex==='f';u.umage=m;u.weapon=m;u.hero=1;u.heroT=m==='wail'&&f?'Плакальщица':UMAGE[m];u.mhp*=1.6;u.hp=u.mhp;const L=WEV.umLog||(WEV.umLog={});if(year-(L[m]||-99)>=15){L[m]=year;logEv(txt.replace('{n}',u.name).replace(/\{(\S+?)\|(\S+?)\}/g,(_,a,b)=>f?b:a),'war',u.x,u.y)}};
+  if((raceCnt.undead||0)>=60&&cnt('wail')<2&&R()<.025)mk('wail','Среди мёртвых зазвучал тихий плач: {n} {стал|стала} {Плакальщиком|Плакальщицей}');
+  if((raceCnt.undead||0)>=25&&cnt('archi')<3&&R()<.06)mk('archi','{n} {начал|начала} собирать кости павших — в мире появился Костяной зодчий');
+  if((raceCnt.undead||0)>=35&&cnt('stitch')<3&&R()<.06)mk('stitch','{n} {взял|взяла} в руки костяную иглу — в мире появился Сшиватель');
+  // перемирие людей и эльфов перед лицом тьмы
+  if(UTHREAT&&!WEV.truceLog)for(const a of kings){if(a.dead||a.race!=='human')continue;for(const b of kings){if(b.dead||b.race!=='elf'||!a.wars.has(b.id))continue;makePeace(a,b,pact(a,b));WEV.truceLog=year;logEv(`Перед лицом тьмы «${a.name}» и «${b.name}» забыли обиды и встали плечом к плечу`,'peace');break}}
+  if(WEV.truceLog&&year-WEV.truceLog>30)WEV.truceLog=0;
+  // орки держат города на пепелище
+  for(const c of cities){if(c.dead||c.race!=='orc'||R()>.5)continue;for(let k=0;k<4;k++){const X=Math.floor(c.x+rnd(-c.R-2,c.R+2)),Y=Math.floor(c.y+rnd(-c.R-2,c.R+2));if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X,t=G.t[i];if((t===T.GRASS||t===T.FOREST)&&!occ[i])setTile(i,T.ASH)}}
+  alienYear();rareYear(und);achYear(und)}
+function rareYear(und){const s=wst();
+  if(und>=600&&!(WEV.ecl>year)&&(!WEV.eclY||year-WEV.eclY>150)&&R()<.004){WEV.ecl=year+1;WEV.eclY=year;logEv('Затмение! Солнце погасло, и над миром повисла долгая ночь. Мёртвые ликуют','war');ach('u13')}
+  const ok=kings.filter(k=>!k.dead&&k.race==='orc'&&k.cities.length);if(ok.length>=3&&R()<.01){ok.sort((a,b)=>strength(b)-strength(a));const big=ok[0];for(const o of ok.slice(1)){for(const c of o.cities.slice())transferCity(c,big);big.wars.delete(o.id);o.wars.delete(big.id)}
+    logEv(`Барабаны гремели всю ночь: все кланы орков объединились под знаменем «${big.name}». Это Великая Орда`,'war',big.capital&&big.capital.x,big.capital&&big.capital.y);ach('o7')}
+  if(!s.tree)for(const c of cities){if(c.dead||c.race!=='elf'||c.level<4||(c.bless||0)<.85||R()>.02)continue;s.tree=c.id;c.happy=100;logEv(`В сердце города ${c.name} эльфы вырастили Древо мира. Его свет виден за много дней пути`,'era',c.x,c.y);ach('e4');break}
+  for(const c of cities){if(c.dead||c.race!=='dwarf'||c.level<3||!c.nMine||c.heart||R()>.006)continue;c.heart=1;c.res.gold+=1500;c.res.iron+=600;c.happy=100;logEv(`Гномы города ${c.name} докопались до древней кузни Дочери Камня. Горн в ней не гас тысячи лет`,'era',c.x,c.y);ach('d7');break}}
+function achYear(und){const live=cities.filter(c=>!c.dead);const has=r=>live.some(c=>c.race===r);
+  if(has('human'))ach('h1');if(has('orc'))ach('o1');if(has('dwarf'))ach('d1');
+  for(const k of kings){if(k.dead)continue;
+    if(k.race==='human'){if(k.era>=2)ach('h4');if(k.era>=5)ach('h8');if((k.space||0)>=2)ach('h10');if((k.space||0)>=5)ach('h11');if(k.cities.length>=10)ach('h12');
+      for(const o of kings)if(!o.dead&&o.race==='elf'){const P=pacts.get(pkey(k,o));if(P&&P.ally){P.allyY=P.allyY||year;if(year-P.allyY>=100)ach('h13')}else if(P)P.allyY=0}}
+    if(k.race==='dwarf'){if((k.res.gold||0)>=5000)ach('d8');for(const o of kings)if(!o.dead&&o.race!=='dwarf'&&(pacts.get(pkey(k,o))||{}).ally)ach('d6')}
+    if(k.race==='orc'){const rs=new Set(kings.filter(o=>!o.dead&&o.cities.length&&o.race!=='orc'&&o.race!=='undead').map(o=>o.race));if(rs.size>=2&&[...rs].every(r=>kings.some(o=>!o.dead&&o.race===r&&k.wars.has(o.id))))ach('o5')}}
+  if(live.some(c=>c.race==='human'&&cityTotal(c)>=1000))ach('h5');if(typeof TRAINS!=='undefined'&&TRAINS.length)ach('h6');
+  if(live.some(c=>c.race==='elf'&&(c.bless||0)>0))ach('e1');
+  let lich=0,dk=0,old=0;for(const u of units){if(u.dead)continue;if(u.ukind==='lich')lich++;else if(u.ukind==='dk')dk++;if(u.race==='elf'&&u.age>=400)old++}
+  if(lich)ach('u2');if(dk)ach('u3');if(old)ach('e9');if(und>=2000)ach('u11');
+  if(year>30&&und>0&&!['human','elf','dwarf','orc'].some(r=>raceCnt[r]>0))ach('u15')}
+
+/* ---------- отрисовка: ночь над мёртвой землёй, тело у тумана, Древо мира, Колыбельная ---------- */
+function deadNight(ctx,z,o,w,h){if(tick-deadT>40||!deadCv||deadCv.width!==W){deadT=tick;if(!deadCv||deadCv.width!==W){deadCv=mk(W,H,()=>{});deadCtx=deadCv.getContext('2d')}const im=deadCtx.createImageData(W,H);let n=0;
+    for(let i=0;i<N;i++)if(G.t[i]===T.DEAD){n++;im.data[i*4]=6;im.data[i*4+1]=8;im.data[i*4+2]=26;im.data[i*4+3]=255}deadCtx.putImageData(im,0,0);deadN=n}
+  if(deadN<60)return;const a=.5*Math.min(1,deadN/500);ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=a;ctx.drawImage(deadCv,o.x,o.y,W*z,H*z);ctx.restore()}
+function drawV21(ctx,z,vis,time){const t=performance.now();
+  for(const d of decor){if(d.k!=='body'||year-d.t>4||!vis(d.x,d.y)||z<4)continue;const p=w2s(d.x+.5,d.y+.6);ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(p.x,p.y+z*.1,z*.42,z*.12,0,0,7);ctx.fill();ctx.fillStyle='#8a8f99';ctx.fillRect(p.x-z*.35,p.y-z*.08,z*.5,z*.16);ctx.fillStyle='#e8d6c0';ctx.fillRect(p.x+z*.15,p.y-z*.1,z*.18,z*.18);ctx.fillStyle='rgba(120,255,240,.8)';ctx.fillRect(p.x-z*.2,p.y-z*.01,z*.3,Math.max(1,z*.03))}
+  const s=WEV.st;if(s&&s.tree){const c=CI[s.tree];if(c&&!c.dead&&vis(c.x,c.y,c.R+6)){const p=w2s(c.x+c.R*.75,c.y+.6),S_=z*4.2;const g=ctx.createRadialGradient(p.x,p.y-S_*.8,0,p.x,p.y-S_*.8,S_*1.3);g.addColorStop(0,'rgba(190,255,200,.45)');g.addColorStop(1,'rgba(190,255,200,0)');ctx.fillStyle=g;ctx.fillRect(p.x-S_*1.3,p.y-S_*2.1,S_*2.6,S_*2.6);
+    ctx.fillStyle='#6a4a2e';ctx.beginPath();ctx.moveTo(p.x-S_*.14,p.y);ctx.lineTo(p.x-S_*.07,p.y-S_*.9);ctx.lineTo(p.x+S_*.07,p.y-S_*.9);ctx.lineTo(p.x+S_*.14,p.y);ctx.fill();
+    for(let k=0;k<7;k++){const a=k/7*6.283+time*.1,r=S_*(.34+.1*Math.sin(k*2.1));ctx.fillStyle=k%2?'#4fbf5a':'#7fe08a';ctx.beginPath();ctx.arc(p.x+Math.cos(a)*S_*.32,p.y-S_*1.05+Math.sin(a)*S_*.2,r,0,7);ctx.fill()}
+    for(let k=0;k<12;k++){const ph=(time*.3+k/12)%1;ctx.fillStyle=`rgba(230,255,200,${Math.sin(ph*Math.PI)})`;ctx.fillRect(p.x+Math.sin(k*3.3)*S_*.6,p.y-S_*(.5+ph*1.2),Math.max(1.5,z*.1),Math.max(1.5,z*.1))}}}
+  for(const f of fx){if(f.k!=='lull')continue;const age=t-f.t0;if(age>2600)continue;const p=w2s(f.x,f.y),k=age/2600,r=z*(2+k*12);ctx.strokeStyle=`rgba(190,120,255,${.7*(1-k)})`;ctx.lineWidth=Math.max(2,z*.35*(1-k));ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.6,0,0,7);ctx.stroke();ctx.fillStyle=`rgba(120,60,200,${.18*(1-k)})`;ctx.fill()}
+  // аура магов
+  if(z>=6)for(const u of units){if(u.dead||u.hid||!(MAGEW.has(u.weapon)||u.weapon==='shaman'||u.umage)||!vis(u.x,u.y))continue;const p=w2s(u.x,u.y),col=u.umage?'rgba(180,110,255,':u.weapon==='shaman'?(Math.sin(time*3+u.id)>0?'rgba(120,230,90,':'rgba(150,70,220,'):u.weapon==='lightmage'?'rgba(255,240,160,':'rgba(160,220,255,';
+    const r=z*(u.bright?1.1:.7);const g=ctx.createRadialGradient(p.x,p.y-z*.4,0,p.x,p.y-z*.4,r);g.addColorStop(0,col+'.35)');g.addColorStop(1,col+'0)');ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-z*.4-r,r*2,r*2)}}
+window.__v21=()=>({ACHD,WEV,kings,pacts,UTHREAT,CORPSES,cities,units});
+
+/* ================= 2.1: облик машин гномов, новый лор и новые картины ================= */
+{const _dv=drawVehicle;drawVehicle=function(u,X,Y,s,t){const w=u.weapon;
+  if(w==='firecat'){u.weapon='catapult';_dv(u,X,Y,s,t);u.weapon=w;ctx.save();ctx.translate(X,Y);ctx.scale(u.dir,1);const f=u.cd>20?0:1;
+    ctx.fillStyle='#e0b84a';ctx.fillRect(-7*s,-3.4*s,14*s,.6*s);if(f){const g=ctx.createRadialGradient(6*s,-12*s,0,6*s,-12*s,3*s);g.addColorStop(0,'#fff5c0');g.addColorStop(.5,'#ff8a2a');g.addColorStop(1,'#ff8a2a00');ctx.fillStyle=g;ctx.fillRect(3*s,-15*s,6*s,6*s)}ctx.restore();return}
+  if(w==='ballista'||w==='driller'||w==='mech'){const col=u.king?u.king.col:'#888';ctx.save();ctx.translate(X,Y);ctx.scale(u.dir,1);const R_=(c,a,b,ww,h)=>{ctx.fillStyle=c;ctx.fillRect(a*s,b*s,ww*s,h*s)};
+    ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,1*s,8*s,2*s,0,0,7);ctx.fill();
+    if(w==='ballista'){R_('#6b4a2e',-7,-3,13,2.5);for(const k of[-5,4]){ctx.fillStyle='#3a2a1c';ctx.beginPath();ctx.arc(k*s,0,2*s,0,7);ctx.fill()}R_('#7a5332',-2,-7,2,4.5);R_('#8a6038',-4,-8,12,1.6);
+      ctx.strokeStyle='#c8a060';ctx.lineWidth=Math.max(1,.9*s);ctx.beginPath();ctx.moveTo(6*s,-12*s);ctx.quadraticCurveTo(1*s,-7.5*s,6*s,-3*s);ctx.stroke();ctx.strokeStyle='#e8e0c8';ctx.lineWidth=Math.max(.6,.4*s);ctx.beginPath();ctx.moveTo(6*s,-12*s);ctx.lineTo((u.cd>10?-3:1)*s,-7.5*s);ctx.lineTo(6*s,-3*s);ctx.stroke();
+      if(u.cd<=10)R_('#ddd',-3,-7.9,12,.8);R_(col,-6,-3,3,1.6)}
+    else if(w==='driller'){R_('#222',-8,-2,15,3);for(let k=-7;k<=5;k+=3){ctx.fillStyle='#444';ctx.beginPath();ctx.arc((k+((t*5)%3))*s,-.5*s,1.1*s,0,7);ctx.fill()}
+      const g=ctx.createLinearGradient(0,-9*s,0,-2*s);g.addColorStop(0,'#e0b84a');g.addColorStop(1,'#8a6420');ctx.fillStyle=g;ctx.fillRect(-8*s,-8*s,13*s,6*s);R_('#6b4a1a',-8,-3,13,1);R_('#555',-6,-13,2.2,6);R_(col,-3,-7,3,2);ctx.fillStyle='#5ff3ff';ctx.fillRect(-1*s,-7*s,2*s,2*s);
+      ctx.save();ctx.translate(5*s,-5*s);ctx.fillStyle='#9aa3ad';ctx.beginPath();ctx.moveTo(0,-3*s);ctx.lineTo(7*s,0);ctx.lineTo(0,3*s);ctx.fill();ctx.strokeStyle='#5a6068';ctx.lineWidth=Math.max(.6,.5*s);for(let k=0;k<4;k++){const o=((t*10+k*1.7)%7)*s;ctx.beginPath();ctx.moveTo(o,-3*s*(1-o/(7*s)));ctx.lineTo(o+.8*s,3*s*(1-o/(7*s)));ctx.stroke()}ctx.restore();
+      if(R()<.12)addPart(u.x-u.dir*.25,u.y-.8,'smoke',.5)}
+    else{const st=Math.sin(t*6+u.id)*(u.mv?1:0);R_('#5a6068',-3+st*.5,-5,2,5);R_('#5a6068',1-st*.5,-5,2,5);R_('#3a3f46',-3.4+st*.5,-.6,2.8,1);R_('#3a3f46',.6-st*.5,-.6,2.8,1);
+      const g=ctx.createLinearGradient(0,-12*s,0,-5*s);g.addColorStop(0,'#c6ccd6');g.addColorStop(1,'#7a828c');ctx.fillStyle=g;ctx.fillRect(-4*s,-12*s,8*s,7*s);R_(col,-3,-10,6,2);R_('#e0b84a',-4,-12,8,.8);R_('#8a929c',-3,-16,6,4);ctx.fillStyle=`rgba(95,243,255,${.7+.3*Math.sin(t*5)})`;ctx.fillRect(0,-14.6*s,2.4*s,1.2*s);
+      R_('#6a7078',-6,-11,2,5);R_('#6a7078',4,-11,2,5);R_('#444',4.4,-6.5,1.4,2.5);if(R()<.03)addPart(u.x,u.y-1.4,'smoke',.3)}
+    ctx.restore();return}
+  _dv(u,X,Y,s,t)}}
+
+/* ---------- лор 2.1 ---------- */
+LORE.length=0;LORE.push(
+ {t:'Пустота',x:'Вначале была Пустота, и в ней не было даже эха. Потом пришёл Создатель. Он поднял горы, налил моря и зажёг солнце. Мир стал тёплым, но оставался пустым.',a:'void'},
+ {t:'Первые',x:'Из звёздного света Создатель сотворил Аэлиндора и Илиару, первых эльфов. Говорят, Илиара, проснувшись, засмеялась, и от её смеха в мире впервые запели ручьи. С тех пор в эльфах живёт отзвук того смеха — магия. В одних он едва слышен, в других звучит так громко, что под их ногами расцветает трава. Таких зовут Светлыми, и рождаются они редко.',a:'first'},
+ {t:'Мортаэль',x:'Младший сын Первых нашёл в лесу мёртвого оленя и смотрел, как гаснут его глаза, пока не погасло солнце. Утром Мортаэль ушёл на край мира и испил из Пустоты. Назад вернулся уже не он, а Владыка Тлена. С тех пор каждая смерть в мире — капля в его чаше. Когда чаша переполняется, в безлюдных краях встают мёртвые.',a:'death'},
+ {t:'Три дара Тлена',x:'У Мортаэля было три ученика, которые пошли за ним на край мира. Первый был зодчим. Когда он увидел, что Пустота забрала у него руки, он стал строить из чужих костей. Его ученики до сих пор бродят по старым полям сражений, и там, где они прошли, встают костяные великаны. Вторая была швеёй. Она так боялась одиночества, что научилась сшивать мёртвых друг с другом. Её Сплетённые огромны, и внутри них слышны все голоса, из которых их собрали. Третья была матерью. Она потеряла сына в первой войне и пела ему колыбельную над могилой, пока он не открыл глаза. Её песню помнят немногие — Плакальщики. Когда звучит Колыбельная, встают все павшие на поле, свои и чужие.',a:'three'},
+ {t:'Свет и тьма',x:'Там, где проходит нежить, земля становится серой, будто из неё выпили цвет, и солнце над ней больше не светит. Только свет Первых возвращает ей жизнь. Эльфы и мёртвые враждуют, как день и ночь, и не помирятся никогда.',a:'light'},
+ {t:'Люди',x:'Кайрен, старший сын Первых, встретил у степного костра Аэрну, дух Огня. Их дети — люди. Они живут недолго, но горят ярко и всегда смотрят на звёзды.',a:'humans'},
+ {t:'Ученики Леса',x:'Первые люди пришли к эльфам босыми и с пустыми руками, и эльфы отдали им одну искру своей песни. Люди поют её неумело и слишком горячо, но громко. Иногда эта искра разгорается в человеке в пожар — тогда рождается герой, о котором потом поют. Люди и эльфы ссорятся, как родня, но когда идёт тьма, встают плечом к плечу.',a:'pupils'},
+ {t:'Гномы',x:'Кузнец Борин заблудился в горах, и его полюбила Дочь Камня. Их дети — гномы. Камень не умеет петь, поэтому магия гномам не далась. Зато Дочь Камня шепчет им секреты шестерёнок и пара, и их машины хитрее любых чар. А когда наверху бушует беда, гномы уходят в недра. Гора укрывает своих детей, как мать.',a:'dwarves'},
+ {t:'Орки',x:'Владыка Тлена ломал пленников во тьме, но сломать до конца не смог, и они бежали. Это орки. Они не верят никому, потому что слишком хорошо помнят цепи. Тьма оставила в них два следа. Кто нёс в плену самые тяжёлые камни, тот вырос великаном. Кто слышал во тьме шёпот Владыки, тот стал шаманом, и магия у него зелёная, как лес, и фиолетовая, как Пустота. Говорят, каждый шаман однажды слышит этот шёпот снова.',a:'orcs'},
+ {t:'Те, кто в тумане',x:'Когда зажглось солнце, его свет увидели далеко среди звёзд. Оттуда пришли безымянные. Они прячутся в серебристом тумане вдали от всех и не хотят, чтобы их видели. Кто входит в туман, назад не возвращается. Его находят у края тумана с тонким обожжённым следом на коже. С этого и начинается каждая война с ними.',a:'fog'},
+ {t:'Вера',x:'Народы не видят Создателя, но чувствуют его. Эльфы молятся песней, люди — огнём свечей, гномы — ударом молота, орки — криком перед боем. Вера становится силой Создателя.',a:'faith'});
+
+{const _la=loreArt;loreArt=function(cv,a,time){if(!['three','pupils','fog','dwarves','orcs'].includes(a))return _la(cv,a,time);
+  const x=cv.getContext('2d'),Wc=cv.width,Hc=cv.height;x.imageSmoothingEnabled=false;x.clearRect(0,0,Wc,Hc);
+  const R_=(c,X,Y,w,h)=>{x.fillStyle=c;x.fillRect(X,Y,w,h)},glow=(X,Y,r,c)=>{const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2)};
+  const sky=(a1,a2)=>{const g=x.createLinearGradient(0,0,0,Hc);g.addColorStop(0,a1);g.addColorStop(1,a2);x.fillStyle=g;x.fillRect(0,0,Wc,Hc)};
+  const stars=(n,al)=>{for(let k=0;k<n;k++){x.fillStyle=`rgba(255,255,255,${al*(.4+.6*Math.abs(Math.sin(time*1.3+k)))})`;x.fillRect(hh(k,9)*Wc|0,hh(9,k)*Hc*.6|0,1+(k%5===0),1+(k%5===0))}};
+  const unit=(race,col,X,Y,sc=3,fl=1,al=1)=>{const sp=unitSprite(race,col,0);x.save();x.globalAlpha=al;x.translate(X,Y);x.scale(fl,1);x.drawImage(sp,-7*sc,-15*sc,14*sc,16*sc);x.restore()};
+  const hills=(c,base,amp,seed,par)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,Hc);const off=time*par;for(let X=0;X<=Wc;X+=4){const v=Math.sin((X+off)*.03+seed)*amp+Math.sin((X+off)*.071+seed*2)*amp*.5;x.lineTo(X,base-v)}x.lineTo(Wc,Hc);x.fill()};
+  const mote=(n,cA,y0,h,sp)=>{for(let k=0;k<n;k++){const ph=(time*sp+hh(k,4))%1;x.fillStyle=cA.replace('A',(Math.sin(ph*Math.PI)).toFixed(2));x.fillRect((hh(k,6)*Wc+Math.sin(time+k)*4)|0,(y0-ph*h)|0,2,2)}};
+  if(a==='three'){sky('#140a22','#2a1838');stars(30,.5);x.fillStyle='#e8e0ff';x.beginPath();x.arc(Wc*.78,28,13,0,7);x.fill();x.fillStyle='#140a22';x.beginPath();x.arc(Wc*.78+5,25,12,0,7);x.fill();
+    hills('#2a2236',Hc-40,8,1,2);hills('#3a3248',Hc-24,4,4,5);
+    for(let k=0;k<7;k++){const gx=16+k*33;R_('#5a5266',gx,Hc-30,5,9);R_('#5a5266',gx-2,Hc-27,9,2)}
+    glow(Wc*.5,Hc-46,80,'rgba(170,90,255,.45)');
+    const r=(time*.5)%1;x.strokeStyle=`rgba(200,140,255,${.6*(1-r)})`;x.lineWidth=2;x.beginPath();x.ellipse(Wc*.5,Hc-20,20+r*90,(20+r*90)*.3,0,0,7);x.stroke();
+    unit('undead','#e8e2d2',Wc*.17,Hc-8,6,1);x.fillStyle='#ff3a3a';x.fillRect(Wc*.17+8,Hc-84,4,3);
+    unit('undead','#6a5a7a',Wc*.84,Hc-8,5.4,-1);unit('undead','#8a7aa0',Wc*.8,Hc-10,3,-1,.6);
+    unit('undead','#5a3a7a',Wc*.5,Hc-16,3.4,1);
+    for(let k=0;k<5;k++){const rx=Wc*(.3+k*.1),rise=Math.min(1,(time*.25+k*.2)%1.4);x.save();x.beginPath();x.rect(0,0,Wc,Hc-14);x.clip();unit('undead','#d8d2c4',rx,Hc-14+(1-rise)*30,2,k%2?1:-1,.9);x.restore()}
+    mote(26,'rgba(210,160,255,A)',Hc-20,90,.12)}
+  else if(a==='pupils'){sky('#061018','#0e2418');stars(25,.5);hills('#0c2214',Hc-60,10,2,1.5);
+    for(let k=0;k<6;k++){const tx=k*48+(k%2?10:0),th=70+hh(k,3)*30;R_('#1a120c',tx+8,Hc-th,8,th);x.fillStyle=k%2?'#123a1c':'#174a24';x.beginPath();x.arc(tx+12,Hc-th,26,0,7);x.fill()}
+    R_('#0e2a14',0,Hc-22,Wc,22);glow(Wc*.5,Hc-58,70,'rgba(160,255,190,.35)');
+    unit('elf','#e8f2e0',Wc*.32,Hc-12,4,1);unit('human','#c0392b',Wc*.68,Hc-12,4,-1);
+    const cx=Wc*.5,cy=Hc-62,rr=16;x.save();x.translate(cx,cy);x.rotate(time*.6);x.strokeStyle='rgba(255,236,150,.9)';x.lineWidth=1.5;x.beginPath();x.arc(0,0,rr,0,7);x.stroke();x.beginPath();x.arc(0,0,rr*.6,0,7);x.stroke();
+    for(let k=0;k<6;k++){const an=k*Math.PI/3;x.beginPath();x.moveTo(Math.cos(an)*rr*.6,Math.sin(an)*rr*.6);x.lineTo(Math.cos(an+1)*rr,Math.sin(an+1)*rr);x.stroke()}x.restore();glow(cx,cy,24,'rgba(255,236,150,.4)');
+    mote(30,'rgba(200,255,170,A)',Hc-20,100,.08)}
+  else if(a==='fog'){sky('#0a0c1a','#3a3048');stars(40,.6);hills('#26323a',Hc-44,6,3,1);R_('#1e2a22',0,Hc-26,Wc,26);
+    for(let L=0;L<3;L++){x.fillStyle=`rgba(210,220,235,${.22+L*.12})`;for(let k=0;k<9;k++){const fx_=Wc*.42+k*22+Math.sin(time*.4+k+L)*8,fy=Hc-34-L*10-hh(k,L)*20;x.beginPath();x.ellipse(fx_,fy,30,14+L*3,0,0,7);x.fill()}}
+    for(let k=0;k<5;k++){const on=(Math.floor(time*2)+k)%3===0;if(!on)continue;glow(Wc*.6+k*18,Hc-58+hh(k,2)*20,8,'rgba(120,255,240,.8)')}
+    unit('human','#5a6b8c',Wc*.18,Hc-10,3.2,1);R_('#6b4a2e',Wc*.18+8,Hc-60,2,38);
+    x.fillStyle='rgba(120,255,240,.15)';x.fillRect(Wc*.78,0,2,Hc-60)}
+  else if(a==='dwarves'){sky('#120e0a','#2a1e14');R_('#2a2420',0,0,Wc,30);for(let k=0;k<12;k++)R_('#1e1a16',k*22,30,10,6+hh(k,1)*10);
+    glow(Wc*.75,Hc-30,80,'rgba(255,140,50,.5)');R_('#3a2a1c',Wc*.68,Hc-56,40,36);R_('#ff8a3a',Wc*.72,Hc-40,30,14);
+    const gear=(gx,gy,r,sp,c)=>{x.save();x.translate(gx,gy);x.rotate(time*sp);x.fillStyle=c;for(let k=0;k<10;k++){x.rotate(Math.PI/5);x.fillRect(-r*.12,-r-3,r*.24,6)}x.beginPath();x.arc(0,0,r,0,7);x.fill();x.fillStyle='#1a1410';x.beginPath();x.arc(0,0,r*.35,0,7);x.fill();x.restore()};
+    gear(Wc*.2,52,22,.5,'#7a6a48');gear(Wc*.2+33,78,14,-.8,'#a8904a');gear(Wc*.5,44,12,.9,'#8a7a58');
+    R_('#5a4a36',Wc*.38,Hc-22,46,6);x.save();x.translate(Wc*.42,Hc-26);x.rotate(-.9+Math.sin(time)*.25);R_('#7a5332',0,-2,36,4);R_('#4a3020',30,-5,8,8);x.restore();
+    unit('dwarf','#3a6ac0',Wc*.3,Hc-6,3.4,1);unit('dwarf','#c0392b',Wc*.62,Hc-6,3.4,-1);R_('#2a2420',0,Hc-10,Wc,10);mote(18,'rgba(255,190,110,A)',Hc-40,60,.2)}
+  else if(a==='orcs'){sky('#2a0a06','#5a1a0a');glow(Wc*.5,Hc,140,'rgba(255,90,30,.5)');hills('#1a0c08',Hc-46,10,5,2);R_('#2a2220',0,Hc-24,Wc,24);for(let k=0;k<30;k++)R_('#3a302c',hh(k,8)*Wc|0,Hc-24+(hh(8,k)*24|0),3,2);
+    for(let k=0;k<4;k++){const fx_=Wc*(.1+k*.27);for(let j=0;j<4;j++){const f=Math.sin(time*9+j+k)*3;x.fillStyle=j%2?'#ffcf5a':'#ff6a1a';x.beginPath();x.moveTo(fx_-6+j*3,Hc-24);x.lineTo(fx_-4+j*3,Hc-44-f-(j%3)*6);x.lineTo(fx_+j*3,Hc-24);x.fill()}}
+    unit('orc','#a8322a',Wc*.36,Hc-8,6.5,1);
+    unit('orc','#6a2aa0',Wc*.72,Hc-10,3.4,-1);const sx=Wc*.72-14,sy=Hc-52;glow(sx,sy,22,Math.sin(time*3)>0?'rgba(120,230,90,.7)':'rgba(150,70,220,.7)');x.fillStyle='#eaffd8';x.beginPath();x.arc(sx,sy,3,0,7);x.fill();
+    unit('orc','#a8322a',Wc*.92,Hc-8,2.6,-1);unit('orc','#a8322a',Wc*.08,Hc-8,2.6,1);mote(30,'rgba(255,160,80,A)',Hc-24,90,.25)}}}
 
 /* ================= v2.0: сохранения мира ================= */
 const SAVE_SLOTS=['auto','s1','s2','s3'];
