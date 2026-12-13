@@ -1145,12 +1145,12 @@ function kingYear(k,MM){if(k.invader)return;
   if((k.wars.size||und&&k.pop>=100&&year>=60||cities.some(o=>!o.dead&&o.race==='undead'))&&R()<(und?.5:.45)){for(const c of k.cities){let tgt=null,bd=(und?75:60)**2;for(const o of cities)if(!o.dead&&o.king&&o.king!==k&&(und?o.race!=='undead':k.wars.has(o.king.id)||(o.race==='undead'&&Math.hypot(o.x-c.x,o.y-c.y)<35))){const d=(o.x-c.x)**2+(o.y-c.y)**2;if(d<bd){bd=d;tgt=o}}
     if(!tgt)continue;if(!und&&tgt.race==='undead'&&!k.wars.size&&k.race!=='elf'&&R()<.6)continue;if((raceCnt[tgt.race]||0)<220&&R()<.6)continue;for(const u of MM.get(c)||[])if(!u.dead&&!u.march&&u.age>=16&&(u.veh||R()<(u.job==='guard'?.6:.15)))u.march=tgt}}
   if(k.nukeCD>0)k.nukeCD--;
-  if(k.era>=5&&k.race==='human'&&k.wars.size&&k.warYears>=3&&k.nukeCD<=0&&res.uranium>=25&&R()<(k.ruler.trait==='aggr'?.4:k.ruler.trait==='peace'?.05:.2)){
+  if(k.era>=5&&k.race==='human'&&k.wars.size&&k.warYears>=6&&k.nukeCD<=0&&res.uranium>=25&&R()<(k.ruler.trait==='aggr'?.1:k.ruler.trait==='peace'?.008:.04)/(1+nukeFear())){
     let tgt=null,bp=0;for(const o of cities)if(!o.dead&&o.king&&k.wars.has(o.king.id)&&o.pop>bp){bp=o.pop;tgt=o}
     const from=k.cities.find(c=>hasB(c,'silo'))||k.capital;
     if(tgt&&from){let need=25;for(const c of k.cities){const t=Math.min(need,c.res.uranium);c.res.uranium-=t;need-=t}
-      k.nukeCD=30;projs.push({k:'nuke',x0:from.x,y0:from.y,x1:tgt.x,y1:tgt.y,t0:tick,dur:Math.max(25,Math.round(Math.hypot(tgt.x-from.x,tgt.y-from.y)/.6)),dmg:0,by:{king:k},splash:0});
-      logEv(`${rulerName(k)} приказал запустить атомную ракету по городу ${tgt.name}!`,'nuke',tgt.x,tgt.y)}}}
+      k.nukeCD=90;projs.push({k:'nuke',x0:from.x,y0:from.y,x1:tgt.x,y1:tgt.y,t0:tick,dur:Math.max(25,Math.round(Math.hypot(tgt.x-from.x,tgt.y-from.y)/.6)),dmg:0,by:{king:k},splash:0});
+      logEv(`${rulerName(k)} ${k.ruler.sex==='f'?'приказала':'приказал'} запустить атомную ракету по городу ${tgt.name}!`,'nuke',tgt.x,tgt.y)}}}
 function nukeExplode(x,y,r){
   fx.push({k:'nuke',x,y,t0:performance.now(),r});const R2=Math.ceil(r+4);
   for(let dy=-R2;dy<=R2;dy++)for(let dx=-R2;dx<=R2;dx++){const d=Math.hypot(dx,dy);if(d>R2)continue;const X=Math.floor(x)+dx,Y=Math.floor(y)+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X,t=G.t[i];
@@ -1261,7 +1261,7 @@ function step(mpt){
   mpt=mpt||1;DT=mpt/12;F=DT*10;MV=clamp(1+(mpt*10-1)/30,1,2.2);
   tick++;const y0=Math.floor(mon/12);mon+=mpt;year=Math.floor(mon/12);const newYear=year!==y0;
   buildGrid();expMap.clear();for(const u of units)if(u.exp){let a=expMap.get(u.exp.id);if(!a)expMap.set(u.exp.id,a=[]);a.push(u)}
-  lifeTick();trainsTick();holesTick();magicTick();bunkerTick();if(tick%5===0)navalTick();invasionTick();
+  lifeTick();trainsTick();holesTick();magicTick();bunkerTick();radTick();if(tick%5===0)navalTick();invasionTick();
   const lod=units.length>1800,MV0=MV,DT0=DT,F0=F;let vx0=-1e9,vx1=1e9,vy0=-1e9,vy1=1e9;if(lod){const hw=innerWidth/2/cam.z+8,hh_=innerHeight/2/cam.z+8;vx0=cam.x-hw;vx1=cam.x+hw;vy0=cam.y-hh_;vy1=cam.y+hh_}
   for(const u of units){if(u.dead)continue;if(lod&&!u.tgt&&!u.march&&!u.ship&&(u.x<vx0||u.x>vx1||u.y<vy0||u.y>vy1)){if((tick+u.id)&1)continue;MV=MV0*2;DT=DT0*2;F=F0*2;stepUnit(u);MV=MV0;DT=DT0;F=F0}else stepUnit(u)}
   for(const a of animals)if(!a.dead)stepAnimal(a);
@@ -2190,7 +2190,7 @@ function render(dt){
     if(birds.length<3&&R()<dt*.3)birds.push({x:-2,y:rnd(5,H-5),vx:rnd(2,4),vy:rnd(-.6,.6),n:ri(3,7)});
     if(z>=3)for(const b of birds){b.x+=b.vx*dt;b.y+=b.vy*dt;for(let k=0;k<b.n;k++){const bx=b.x-Math.abs(k-b.n/2)*.6,by=b.y+(k-b.n/2)*.45,p=w2s(bx,by);const fl=Math.sin(time*10+k)*z*.12;ctx.strokeStyle='#1e2228';ctx.lineWidth=Math.max(1,z*.06);ctx.beginPath();ctx.moveTo(p.x-z*.25,p.y-fl);ctx.lineTo(p.x,p.y);ctx.lineTo(p.x+z*.25,p.y-fl);ctx.stroke()}}
     birds=birds.filter(b=>b.x<W+4)}
-  deadNight(ctx,z,o,w,h);drawBless(ctx,z,vis,time);drawV21(ctx,z,vis,time);drawShields(ctx,z,vis,time);drawHoles(ctx,z,time);drawMothership(ctx,z,time);drawNight(ctx,z,w,h,vis,time);
+  deadNight(ctx,z,o,w,h);drawRad(ctx,z,vis,time,w,h);drawBless(ctx,z,vis,time);drawV21(ctx,z,vis,time);drawShields(ctx,z,vis,time);drawHoles(ctx,z,time);drawMothership(ctx,z,time);drawNight(ctx,z,w,h,vis,time);
   // labels
   if(S.labels&&z>=2.2)for(const c of cities){if(c.dead||!vis(c.x,c.y,4))continue;const[bw,bh]=bSize({type:'hall'},c);const p=w2s(c.x,c.y-Math.min(bh,2.2)-.6);
     const fs=clamp(z*.9,11,16);ctx.font=`800 ${fs}px Nunito,sans-serif`;ctx.textAlign='center';
@@ -3359,6 +3359,41 @@ LORE.length=0;LORE.push(
     unit('orc','#a8322a',Wc*.36,Hc-8,6.5,1);
     unit('orc','#6a2aa0',Wc*.72,Hc-10,3.4,-1);const sx=Wc*.72-14,sy=Hc-52;glow(sx,sy,22,Math.sin(time*3)>0?'rgba(120,230,90,.7)':'rgba(150,70,220,.7)');x.fillStyle='#eaffd8';x.beginPath();x.arc(sx,sy,3,0,7);x.fill();
     unit('orc','#a8322a',Wc*.92,Hc-8,2.6,-1);unit('orc','#a8322a',Wc*.08,Hc-8,2.6,1);mote(30,'rgba(255,160,80,A)',Hc-24,90,.25)}}}
+
+/* ================= 2.1: радиация, страх перед атомом, ядерная зима ================= */
+CAUSES.rad='радиация';
+function radZ(){return WEV.rad||(WEV.rad=[])}
+const RAD_Y=100;
+function radAmt(z){return Math.max(0,1-(year-z.t)/RAD_Y)}
+function nukeFear(){const L=radZ();let f=0;for(const z of L)f+=radAmt(z)*1.5;return f}
+{const _ne=nukeExplode;nukeExplode=function(x,y,r){const res=_ne(x,y,r);const L=radZ();L.push({x,y,r:r+2,t:year});
+  // кратер: центр проваливается
+  const cr=Math.ceil(r*.45);for(let dy=-cr;dy<=cr;dy++)for(let dx=-cr;dx<=cr;dx++){if(dx*dx+dy*dy>cr*cr)continue;const X=Math.floor(x)+dx,Y=Math.floor(y)+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X;if(isLand(G.t[i])&&G.t[i]!==T.LAVA)setTile(i,T.ASH)}
+  const recent=L.filter(z=>year-z.t<=20).length;
+  if(recent>=2&&!(WEV.nwin>year)){WEV.nwin=year+6;logEv('Пепел от атомных взрывов закрыл солнце. Наступила ядерная зима: урожаи гибнут по всему миру','nuke',x,y)}
+  if(!WEV.fearLog||year-WEV.fearLog>25){WEV.fearLog=year;setTimeout(()=>logEv('Люди всего мира в ужасе от атомного огня. Правители боятся снова нажать на кнопку','minor'),10)}
+  return res}}
+function radTick(){if(tick%10)return;const L=radZ();if(!L.length)return;
+  for(const z of L){const a=radAmt(z);if(a<=0)continue;buildGrid();each(z.x,z.y,z.r,(e,d)=>{if(!e.race||e.veh||e.race==='undead'||e.hid)return;
+      const k=(1-d/z.r*.5)*a;e.hp-=.9*k;e.radT=tick;if(e.hp<=0){kill(e,null,'rad');return}
+      if(!e.march&&!e.tgt&&R()<.5){const an=Math.atan2(e.y-z.y,e.x-z.x);e.tx=clamp(z.x+Math.cos(an)*(z.r+3),1,W-2);e.ty=clamp(z.y+Math.sin(an)*(z.r+3),1,H-2);e.path=null}})}
+  if(tick%600===0)WEV.rad=L.filter(z=>radAmt(z)>0)}
+function inRad(x,y){for(const z of radZ())if(radAmt(z)>.1&&Math.hypot(z.x-x,z.y-y)<z.r+2)return true;return false}
+{const _ts=trySettle;trySettle=function(u){const ti=Math.floor(u.y)*W+Math.floor(u.x);if(u.race!=='undead'&&G.t[ti]===T.DEAD){const a=rnd(0,6.283);u.far={x:clamp(u.x+Math.cos(a)*14,2,W-3),y:clamp(u.y+Math.sin(a)*14,2,H-3)};u.tx=u.far.x;u.ty=u.far.y;return}
+  if(inRad(u.x,u.y)){const z=radZ().find(z=>Math.hypot(z.x-u.x,z.y-u.y)<z.r+2);const an=Math.atan2(u.y-z.y,u.x-z.x);u.far={x:clamp(z.x+Math.cos(an)*(z.r+8),2,W-3),y:clamp(z.y+Math.sin(an)*(z.r+8),2,H-3)};u.tx=u.far.x;u.ty=u.far.y;return}return _ts(u)}}
+{const _vy=v21Year;v21Year=function(){_vy();if(WEV.nwin>year){for(const c of cities)if(!c.dead&&c.race!=='undead')c.food*=.85}
+  for(const z of radZ())if(radAmt(z)>0&&R()<.3){const k=Math.ceil(z.r);for(let j=0;j<6;j++){const X=Math.floor(z.x+rnd(-k,k)),Y=Math.floor(z.y+rnd(-k,k));if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X;if(Math.hypot(X-z.x,Y-z.y)<z.r&&(G.t[i]===T.GRASS||G.t[i]===T.FOREST))setTile(i,T.ASH)}}}}
+function drawRad(ctx,z_,vis,time,w,h){const L=radZ();for(const z of L){const a=radAmt(z);if(a<=0||!vis(z.x,z.y,z.r+2))continue;const p=w2s(z.x,z.y),r=z.r*z_;
+    ctx.fillStyle=`rgba(20,16,12,${.35*Math.min(1,a+.3)})`;ctx.beginPath();ctx.ellipse(p.x,p.y,r*.45,r*.36,0,0,7);ctx.fill();
+    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,`rgba(140,255,70,${.32*a})`);g.addColorStop(.7,`rgba(110,230,60,${.16*a})`);g.addColorStop(1,'rgba(110,230,60,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.8,0,0,7);ctx.fill();
+    ctx.strokeStyle=`rgba(190,255,90,${(.35+.2*Math.sin(time*2))*a})`;ctx.lineWidth=Math.max(1,z_*.12);ctx.setLineDash([z_*.6,z_*.4]);ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.8,0,0,7);ctx.stroke();ctx.setLineDash([]);
+    if(z_>=4){for(let k=0;k<8;k++){const ph=(time*.35+hh(k,z.t))%1;ctx.fillStyle=`rgba(200,255,120,${Math.sin(ph*Math.PI)*a})`;const ang=hh(z.t,k)*6.283,dd=Math.sqrt(hh(k,7))*r*.9;ctx.fillRect(p.x+Math.cos(ang)*dd,p.y+Math.sin(ang)*dd*.8-ph*z_*1.5,Math.max(1.5,z_*.1),Math.max(1.5,z_*.1))}
+      if(z_>=6){ctx.font=`${Math.max(12,z_*1.1)}px sans-serif`;ctx.textAlign='center';ctx.globalAlpha=.75*a;ctx.fillText('☢️',p.x,p.y-r*.85);ctx.globalAlpha=1}}}
+  if(WEV.nwin>year){ctx.fillStyle='rgba(120,120,125,.18)';ctx.fillRect(0,0,w,h)}}
+
+/* уничтоженный некрополь оставляет мёртвую землю: живые её не заселяют */
+{const _cs=checkSiege;checkSiege=function(c){const was=c.dead,r0=c.race;_cs(c);if(c.dead&&!was&&r0==='undead'){const r=Math.ceil(c.R+3);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const X=Math.floor(c.x)+dx,Y=Math.floor(c.y)+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const i=Y*W+X;if(isLand(G.t[i])&&G.t[i]!==T.MOUNT&&G.t[i]!==T.SNOW&&G.t[i]!==T.LAVA)setTile(i,T.DEAD)}
+  logEv(`Некрополь ${c.name} пал, но земля вокруг мертва — живые не решаются там селиться`,'minor',c.x,c.y)}}}
 
 /* ================= v2.0: сохранения мира ================= */
 const SAVE_SLOTS=['auto','s1','s2','s3'];
