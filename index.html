@@ -42,7 +42,7 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
     <button class="mbtn alt" data-go="settings">Настройки</button>
     <button class="mbtn alt" data-go="about">Как играть</button>
   </div>
-  <div class="ver">Версия 1.4 · Создатель: <b>liveemir</b></div>
+  <div class="ver">Версия 1.5 · Создатель: <b>liveemir</b></div>
 </section>
 
 <style>
@@ -455,17 +455,17 @@ function genShape(type,W,H,seed){
 
 /* ================= races, weapons, species ================= */
 const RACES={
-  human:{name:'Люди',one:'Человек',col:'#f2c27a',life:[55,80],fert:1.0,str:1,speed:1,pref:[T.GRASS,T.SAND],evil:0,settle:1,research:1.15,maxEra:5,
+  human:{name:'Люди',one:'Человек',col:'#f2c27a',life:[55,80],fert:1.15,str:1.05,speed:1,pref:[T.GRASS,T.SAND],evil:0,settle:1,research:1.15,maxEra:5,
     desc:'Живут ~70 лет, быстро плодятся. Путь от дубин до автоматов, танков и атомной бомбы'},
   elf:{name:'Эльфы',one:'Эльф',col:'#9fe07a',life:[220,320],fert:.46,str:.95,speed:1.2,pref:[T.FOREST],evil:0,settle:1,research:.8,maxEra:3,
     desc:'Живут до 300 лет, плодятся медленно. Лучники и маги огня и молний, быстрые, уклоняются'},
-  dwarf:{name:'Гномы',one:'Гном',col:'#e39a5c',life:[130,170],fert:.6,str:1.35,speed:.85,pref:[T.HILLS,T.MOUNT],evil:0,settle:1,research:.95,maxEra:4,mountain:1,
+  dwarf:{name:'Гномы',one:'Гном',col:'#e39a5c',life:[130,170],fert:.72,str:1.35,speed:.85,pref:[T.HILLS,T.MOUNT],evil:0,settle:1,research:.95,maxEra:4,mountain:1,
     desc:'Крепкие шахтёры. Любят горы и руду. Катапульты, пушки, паровые танки'},
   orc:{name:'Орки',one:'Орк',col:'#78c24f',life:[40,60],fert:1.5,str:1.5,speed:1.05,pref:[T.GRASS,T.HILLS,T.DESERT,T.ASH],evil:1,settle:1,research:.85,maxEra:3,
     desc:'Сильные и воинственные, живут мало, плодятся очень быстро. Топоры, шаманы, катапульты, бомбы'},
   undead:{name:'Нежить',one:'Нежить',col:'#c9d2e6',life:[110,160],fert:0,str:1.1,speed:.8,pref:[T.DEAD,T.ASH,T.TUNDRA,T.SNOW,T.DESERT,T.GRASS,T.HILLS],evil:1,settle:1,research:.55,maxEra:3,mountain:1,
     desc:'Строит некрополи и поднимает мёртвых из могил. Убитые встают нежитью. Земля вокруг умирает, позже приходит чума'},
-  alien:{name:'Инопланетяне',one:'Инопланетянин',col:'#7ef0d0',life:[150,220],fert:.5,str:1.25,speed:1.1,pref:[T.DESERT,T.SAND,T.GRASS,T.TUNDRA,T.HILLS],evil:0,settle:1,research:0,maxEra:5,
+  alien:{name:'Инопланетяне',one:'Инопланетянин',col:'#7ef0d0',life:[150,220],fert:.38,str:1.2,speed:1.1,pref:[T.DESERT,T.SAND,T.GRASS,T.TUNDRA,T.HILLS],evil:0,settle:1,research:0,maxEra:5,
     desc:'Скрытные пришельцы: их земли окутаны туманом, НЛО исследуют мир, оставляют круги на полях. В бою — лазеры'},
 };
 const WEAP={
@@ -578,11 +578,11 @@ function spawnUnit(race,x,y,age=0,city=null,par=null,par2=null){
   if(city&&city.res.gold>50)str+=race==='dwarf'?.3:.1;
   const sex=R()<.5?'m':'f';
   let iq=par?((par.iq+(par2?par2.iq:IQ[race]))/2+rnd(-9,9)):IQ[race]+rnd(-14,14);
-  if(traits.includes('smart'))iq+=5;if(city&&city.level>=3)iq+=1.5;
+  if(traits.includes('smart'))iq+=5;if(city&&city.level>=3)iq+=1.5;if(city&&city.buildings.some(b=>b.type==='univ'))iq+=4;else if(city&&city.buildings.some(b=>b.type==='library'))iq+=1.5;
   const u={id:uid++,race,sex,name:uName(race,sex),x,y,tx:x,ty:y,age,life,str,hp:10*str,mhp:10*str,iq:clamp(iq,30,200),city,king:city?city.king:(par?par.king:null),
     traits,tgt:null,cd:0,discord:false,kills:0,settle:0,weapon:null,dir:R()<.5?1:-1,mv:0,swing:0,job:null,js:0,jt:0,carry:null,sick:0,immune:0,
     veh:false,fly:false,kx:0,ky:0,kv:0,kh:0,th:null,thT:0,wt:0,lx:0,ly:0,stk:0,hurtT:0,work:null,ff:null,rep:null,chat:null,mate:null,btgt:null,
-    path:null,pi:0,pgoal:0,pcd:0,wp:null,gsig:0,blk:0,tx0:x,ty0:y,march:null,exp:null,trade:null,flee:0,far:null,sx:null,herdT:null,pen:null,wi:null,wo:0};
+    path:null,pi:0,pgoal:0,pcd:0,wp:null,gsig:0,blk:0,tx0:x,ty0:y,march:null,exp:null,trade:null,flee:0,far:null,sx:null,herdT:null,pen:null,wi:null,wo:0,great:null};
   if(age>=ADULT)assignWeapon(u);
   units.push(u);return u}
 function assignWeapon(u){const e=u.king?u.king.era:(u.race==='alien'?5:0);u.weapon=weaponFor(u.race,e)}
@@ -757,7 +757,7 @@ function stepUnit(u){
   if(u.kv||u.kh){u.kh=(u.kh||0)+(u.kv||0);u.kv=(u.kv||0)-.05;if(u.kh<=0){u.kh=0;u.kv=0}}
   if(!(u.thT>tick))u.th=null;
   if(!u.fly&&(tick+u.id)%20===0)stuckCheck(u);
-  if(u.sick>0){u.sick-=DT;u.hp-=7*DT*(u.race==='orc'?.7:1);if(u.hp<=0){kill(u,null,'sick');return}
+  if(u.sick>0){u.sick-=DT;u.hp-=7*DT*(u.race==='orc'?.7:1)*(u.city&&u.city.med?.5:1);if(u.hp<=0){kill(u,null,'sick');return}
     if((tick+u.id)%6===0){const p=Math.min(.6,2.5*DT*6);each(u.x,u.y,1.4,e=>{if(e.race&&e!==u&&R()<p)infect(e)})}
     if(R()<.04)addPart(u.x,u.y-.9,'bubble');if(u.sick<=0){u.sick=0;u.immune=5}}
   else if(u.immune>0)u.immune-=DT;
@@ -783,7 +783,7 @@ function stepUnit(u){
   if(u.veh&&u.job==='scout'&&u.city){scoutStep(u,u.city,.32);return}
   if(u.trade){const tr=u.trade,dst=tr.stage?tr.home:tr.to;if(dst.dead||tr.home.dead){u.trade=null;return}u.tx=dst.x+.5;u.ty=dst.y+1.2;
     if(go(u,spd)||Math.hypot(u.x-dst.x,u.y-dst.y)<1.8){if(!tr.stage){tr.stage=1;dst.res.gold+=6;tr.home.res.gold+=6;dst.food+=4;if(dst.king&&tr.home.king)relSet(dst.king,tr.home.king,relGet(dst.king,tr.home.king)+1)}else u.trade=null}return}
-  if(u.age<ADULT&&u.city&&(tick+u.id)%6===0&&!(u.king&&quiet(u.x,u.y,5,u.king.id))){const f=near(u.x,u.y,5,e=>e.race?hostile(u,e):!!SPECIES[e.sp].pred);if(f){u.flee=tick+40;u.tx=u.city.x+rnd(-.6,.6);u.ty=u.city.y+1;u.js=0}}
+  if(u.age<ADULT&&u.city&&(tick+u.id)%12===0&&!(u.king&&quiet(u.x,u.y,5,u.king.id))){const f=near(u.x,u.y,5,e=>e.race?hostile(u,e):!!SPECIES[e.sp].pred);if(f){u.flee=tick+40;u.tx=u.city.x+rnd(-.6,.6);u.ty=u.city.y+1;u.js=0}}
   if(u.flee>tick){go(u,spd*1.5);return}
   if(u.city&&!u.veh){jobStep(u,u.city,spd);return}
   if(u.exp){const e=u.exp;if(go(u,.26*Rc.speed)||Math.hypot(u.x-e.x,u.y-e.y)<2.2){if((tick+u.id)%6)return;const grp=(expMap.get(e.id)||[]).filter(o=>o.exp&&!o.dead);
@@ -850,20 +850,20 @@ function newRuler(race){const sex=R()<.5?'m':'f',L=RACES[race].life;return{name:
 const rulerName=k=>`${TITLES[k.race][k.ruler.sex==='f'?1:0]} ${k.ruler.name}`;
 const TR=k=>TRAITS[k.ruler.trait];
 function addBuilding(c,type,center,extra){
-  if(center){const x=Math.floor(c.x),y=Math.floor(c.y);c.buildings.push({x,y,type,v:R()});occ[y*W+x]=c.id;return true}
+  if(center){const x=Math.floor(c.x),y=Math.floor(c.y);c.buildings.push({x,y,type,v:R(),hp:0,mhp:0,burn:0,hit:0});occ[y*W+x]=c.id;return true}
   const r0=type==='farm'?c.R+2.4:1.3,Rr=type==='farm'?c.R+4.4:c.R;
   for(let k=0;k<40;k++){const a=rnd(0,6.283),r=rnd(r0,Rr),x=Math.floor(c.x+Math.cos(a)*r),y=Math.floor(c.y+Math.sin(a)*r);
     if(x<1||y<1||x>=W-1||y>=H-1)continue;const i=y*W+x;if(occ[i]||wallT[i])continue;const t=G.t[i];
     if(!walkable(x,y,{race:c.race}))continue;if(type==='farm'&&t!==T.GRASS&&t!==T.TUNDRA&&t!==T.SAND)continue;
     if(type==='pen'){let ok=true;for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1;dx++){const j=(y+dy)*W+x+dx;if(occ[j]||wallT[j]||!walkable(x+dx,y+dy,{race:c.race})){ok=false;break}}if(!ok)continue;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)occ[(y+dy)*W+x+dx]=c.id}
-    const b=Object.assign({x,y,type,v:R()},extra||{});c.buildings.push(b);occ[i]=c.id;if(type==='mill')c.mill=b;if(type==='smith')c.smith=b;return true}
+    const b=Object.assign({x,y,type,v:R(),hp:0,mhp:0,burn:0,hit:0},extra||{});c.buildings.push(b);occ[i]=c.id;if(type==='mill')c.mill=b;if(type==='smith')c.smith=b;return true}
   return false}
 function removeBuilding(c,b,ruin){const i=b.y*W+b.x;if(occ[i]===c.id)occ[i]=0;if(b.type==='pen')for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(occ[i+dy*W+dx]===c.id)occ[i+dy*W+dx]=0;c.buildings=c.buildings.filter(o=>o!==b);if(ruin&&b.type!=='farm')ruins.push({x:b.x,y:b.y,t:year});if(c.mill===b)c.mill=null;if(c.smith===b)c.smith=null;
   if(b.type==='hall')destroyCity(c,true)}
 function addMine(c,k){const r=Math.ceil(c.R+5);let best=null,bd=1e9;
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=Math.floor(c.x)+dx,y=Math.floor(c.y)+dy;if(x<1||y<1||x>=W-1||y>=H-1)continue;if(ore[y*W+x]!==k)continue;
     for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1],[0,0]]){const X=x+ax,Y=y+ay;if(occ[Y*W+X]||wallT[Y*W+X]||!walkable(X,Y,{race:c.race}))continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best={x:X,y:Y}}}}
-  if(best){c.buildings.push({x:best.x,y:best.y,type:'mine',ore:k,v:R()});occ[best.y*W+best.x]=c.id}}
+  if(best){c.buildings.push({x:best.x,y:best.y,type:'mine',ore:k,v:R(),hp:0,mhp:0,burn:0,hit:0});occ[best.y*W+best.x]=c.id}}
 const hasB=(c,t)=>c.buildings.some(b=>b.type===t);
 const isModern=c=>c.king&&c.king.era>=4&&(c.race==='human'||c.race==='dwarf');
 function cityStats(c){const m=units.filter(u=>u.city===c&&!u.dead);const s={pop:0,men:0,women:0,kids:0,adults:0,elders:0,iq:0,age:0,hp:0,sick:0,jobs:{},army:0,mages:0,veh:0,weap:{}};
@@ -881,7 +881,7 @@ function cityYear(c,MM){
   const r=Math.ceil(c.R+4),cx=Math.floor(c.x),cy=Math.floor(c.y),work=Math.min(2.2,.35+c.pop/22);
   let fo=0,wood=0,stone=0;const ores=[0,0,0,0,0];const forest=[];
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const dd=dx*dx+dy*dy;if(dd>r*r)continue;const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x,t=G.t[i];
-    fo+=FOOD[t];if(t===T.SHALLOW)fo+=.5;if(c.race==='dwarf'&&(t===T.HILLS||t===T.MOUNT))fo+=.55;
+    fo+=FOOD[t];if(t===T.SHALLOW)fo+=.5;if(c.race==='dwarf'&&(t===T.HILLS||t===T.MOUNT))fo+=.9;
     if(t===T.FOREST){wood++;if(forest.length<14&&R()<.3)forest.push(i)}
     if(t===T.HILLS)stone+=.5;if(t===T.MOUNT)stone+=1;if(ore[i])ores[ore[i]]++}
   c.nPen=c.buildings.filter(b=>b.type==='pen').length;const herd=cityDom.get(c)||0;c.herd=herd;c.food+=herd*1.1;
@@ -892,7 +892,7 @@ function cityYear(c,MM){
   c.res.wood+=(wood*.08+1)*work;c.res.stone+=(stone*.09+.3)*work*dw;
   c.res.gold+=(ores[1]*.22*work+trade*.8)*dw;c.res.iron+=(ores[2]*.22+stone*.012)*work*dw;c.res.coal+=(ores[3]*.22+(c.king.era>=2?wood*.008:0))*work*dw;
   if(c.king.era>=4)c.res.uranium+=ores[4]*.12*work;
-  c.food+=(fo*.07+farms*1.8*(c.mill?1.35:1)+(c.race==='alien'?c.level*4+c.pop*.45:0))*Math.min(1.5,.5+c.pop/30)-c.pop*.5;
+  c.food+=(fo*.07+farms*1.8*(c.mill?1.35:1)+(c.race==='alien'?c.level*3+c.pop*.3:0))*Math.min(1.5,.5+c.pop/30)-c.pop*.5;
   if(c.race==='undead')c.food=c.pop+60;
   if(c.food<0){c.food=0;for(let k=0;k<Math.ceil(c.pop*.06);k++){const u=pick(mem);if(R()<.6)kill(u,null,'hunger')}if(c.pop>25&&R()<.12)logEv(`Голод в городе ${c.name}`,'minor',c.x,c.y)}
   c.food=Math.min(c.food,150+c.level*120);
@@ -901,7 +901,7 @@ function cityYear(c,MM){
   let sick=0,iq=0;for(const u of mem){if(u.sick>0)sick++;iq+=u.iq}c.iq=iq/c.pop;c.sick=sick;
   const cap0=c.king.capital;const far=cap0&&cap0!==c?Math.min(20,Math.hypot(cap0.x-c.x,cap0.y-c.y)/4):0;
   if(c.joy>0)c.joy--;
-  const hp=55+clamp((c.food-c.pop)/(c.pop+1)*8,-25,15)+c.level*2+(hasB(c,'temple')?8:0)+(hasB(c,'market')?6:0)+trade*3-(c.king.wars.size?10:0)-sick/c.pop*40+(c.joy>0?25:0)
+  const hp=55+clamp((c.food-c.pop)/(c.pop+1)*8,-25,15)+c.level*2+(hasB(c,'temple')?8:0)+(hasB(c,'market')?6:0)+trade*3-(c.king.wars.size?10:0)-sick/c.pop*40+(c.joy>0?25:0)+cultJoy(c)
     +(c.king.ruler.trait==='peace'?5:c.king.ruler.trait==='aggr'?-5:0)-far-(c.pop>CAP[c.level]*.95?6:0);
   c.happy=clamp(c.happy*.6+hp*.4,0,100);
   if(c.pop>45&&!sick&&R()<.003){for(let k=0;k<3;k++)infect(pick(mem));logEv(`Эпидемия в городе ${c.name}!`,c.pop>90?'war':'minor',c.x,c.y)}
@@ -924,6 +924,7 @@ function cityYear(c,MM){
   if(c.level>=2&&!hasB(c,'well')&&c.race!=='alien'&&c.race!=='orc'&&c.race!=='undead')addBuilding(c,'well');
   if(c.king.era>=5&&c.race==='human'&&c.level>=3&&c.king.res.uranium>=10&&!c.king.cities.some(o=>hasB(o,'silo')))addBuilding(c,'silo');
   if(c.level>=3&&c.wall<1&&c.res.stone>=12){c.res.stone-=12;c.wall=Math.min(1,c.wall+.2);buildWall(c);if(c.wall>=1)logEv(`${c.name} обнесён стеной с воротами`,'minor',c.x,c.y)}
+  cultCity(c);
   // level up / down
   const nx=LVL_REQ[c.level+1];
   if(nx&&c.pop>=nx.pop&&(!nx.wood||c.res.wood>=nx.wood)&&(!nx.stone||c.res.stone>=nx.stone)&&(!nx.iron||c.res.iron>=nx.iron)&&(!nx.gold||c.res.gold>=nx.gold)&&(!nx.era||c.king.era>=Math.min(nx.era,Rc.maxEra)))levelUp(c,nx);
@@ -943,7 +944,7 @@ function buildWall(c){clearWall(c);if(c.wall<=0)return;c.Rw=c.R+1.3;const Rw=c.R
     const a=Math.atan2(y+.5-c.y,x+.5-c.x);let f=(a+Math.PI/2)/(2*Math.PI);if(f<0)f+=1;if(f>c.wall)continue;
     const i=y*W+x,t=G.t[i];if(!isLand(t)||t===T.MOUNT||t===T.SNOW||occ[i]||wallT[i])continue;
     let gate=-1;for(let g=0;g<4;g++)if(Math.abs(Math.atan2(Math.sin(a-GA[g]),Math.cos(a-GA[g])))<.6/Rw*1.6)gate=g;
-    wallT[i]=gate>=0?2:1;wallC[i]=c.id;ensureWallHp();wallHp[i]=WALLHP;c.wallTiles.push(i);if(gate>=0){const q=gset.get(gate)||[];q.push(i);gset.set(gate,q)}}
+    wallT[i]=gate>=0?2:1;wallC[i]=c.id;ensureWallHp();wallHp[i]=c.race==='dwarf'?100:WALLHP;c.wallTiles.push(i);if(gate>=0){const q=gset.get(gate)||[];q.push(i);gset.set(gate,q)}}
   for(const[g,list]of gset){let sx=0,sy=0;for(const i of list){sx+=i%W+.5;sy+=((i/W)|0)+.5}c.gates.push({x:sx/list.length,y:sy/list.length})}
   for(const u of units)if(!u.dead&&!u.fly&&wallT[Math.floor(u.y)*W+Math.floor(u.x)]===1){u.x=c.x+(u.x-c.x)*.85;u.y=c.y+(u.y-c.y)*.85}}
 function levelUp(c,nx){for(const k of['wood','stone','iron','gold'])if(nx[k])c.res[k]-=nx[k]*.5;
@@ -1020,7 +1021,7 @@ function diplomacy(k){
     const P=pact(k,o);let r=relGet(k,o);const atWar=k.wars.has(o.id);
     let enemyCommon=false;for(const id of k.wars)if(o.wars.has(id)){enemyCommon=true;break}
     r+=(d<22?-1.5:0)+(P.trade?2:0)+(P.ally?2:0)+(atWar?-2:0)+(enemyCommon?3:0)+rnd(-2.2,2.2)
-      +(k.ruler.trait==='peace'?1:0)+(o.ruler.trait==='peace'?1:0)-(k.ruler.trait==='aggr'?1:0)-(o.ruler.trait==='aggr'?1:0);
+      +(k.ruler.trait==='peace'?1:0)+(o.ruler.trait==='peace'?1:0)-(k.ruler.trait==='aggr'?1:0)-(o.ruler.trait==='aggr'?1:0)+((k.cult||0)>=4?.7:0)+((o.cult||0)>=4?.7:0);
     if(k.race===o.race&&!k.parent&&!o.parent)r+=.5;
     relSet(k,o,r);r=relGet(k,o);
     const sk=strength(k),so=strength(o),ratio=sk/so;
@@ -1048,19 +1049,20 @@ function kingYear(k,MM){
     logEv(`${old} ${k.ruler.osex==='f'?'умерла':'умер'}. В «${k.name}» правит ${rulerName(k)} (${TRAITS[k.ruler.trait][k.ruler.sex==='f'?'f':'n']})`,'minor')}
   // research
   if(k.race!=='alien'&&k.era<Rc.maxEra){
-    k.research+=(pop*.05+lv*.6+res.gold*.004)*Rc.research*(k.iq/100)*TR(k).res*(1+tradeCount(k)*.15)*(k.wars.size?1.8:1)*(k.know>0?2:1);if(k.know>0)k.know--;
+    k.research+=(pop*.05+lv*.6+res.gold*.004)*Rc.research*(k.iq/100)*TR(k).res*(1+tradeCount(k)*.15)*(k.wars.size?1.8:1)*(k.know>0?2:1)*(1+cultSci(k));if(k.know>0)k.know--;
     const e=k.era+1,g=ERA_GATE[e];const ex={iron:res.iron,coal:res.coal,uranium:res.uranium};for(const o of kings)if(o!==k&&!o.dead&&pacts.get(pkey(k,o))?.trade&&o.res)for(const r in ex)ex[r]+=(o.res[r]||0)*.5;k.ex=ex;
     if(k.research>=ERA_COST[e]&&(!g.iron||ex.iron>=g.iron)&&(!g.coal||ex.coal>=g.coal)&&(!g.uranium||ex.uranium>=g.uranium)){
       k.era=e;k.research=0;for(const u of units)if(u.king===k&&!u.veh&&u.age>=ADULT)u.weapon=weaponFor(u.race,e);
       const c=k.capital;logEv(`«${k.name}»: ${eraName(k.race,e)}. Новое оружие: ${[...new Set([0,1,2,3,4,5].map(()=>WEAP[weaponFor(k.race,e)].name))].join(', ').toLowerCase()}`,'era',c&&c.x,c&&c.y)}}
+  cultKing(k);
   if(k.capital)diplomacy(k);
   if(k.capital&&k.race!=='undead'){for(const o of kings){if(o===k||o.dead||!o.cities.length||!pacts.get(pkey(k,o))?.trade||R()>.5)continue;if(units.filter(u=>u.trade&&u.king===k).length>=3)break;
     let dst=null,bd=1e9;for(const c2 of o.cities){const d=Math.hypot(c2.x-k.capital.x,c2.y-k.capital.y);if(d<bd){bd=d;dst=c2}}
     const tr=units.find(u=>u.city===k.capital&&!u.dead&&!u.veh&&u.age>=18&&u.age<u.life*.7&&!u.trade&&u!==k.capital.scout&&!u.march);if(dst&&tr&&bd<90){tr.trade={to:dst,home:k.capital,stage:0};tr.js=0;tr.carry=null}}}
   if(k.wars.size)k.warYears++;else k.warYears=0;
-  if(k.sites.length&&R()<.35&&units.filter(u=>u.exp&&u.king===k).length<12)sendExpedition(k);
+  if(k.sites.length&&R()<(k.race==='alien'?.15:.35)&&units.filter(u=>u.exp&&u.king===k).length<12)sendExpedition(k);
   const und=k.race==='undead';
-  if((k.wars.size||und&&k.pop>=60||cities.some(o=>!o.dead&&o.race==='undead'))&&R()<(und?.5:.45)){for(const c of k.cities){let tgt=null,bd=(und?75:60)**2;for(const o of cities)if(!o.dead&&o.king&&o.king!==k&&(und?o.race!=='undead':k.wars.has(o.king.id)||(o.race==='undead'&&Math.hypot(o.x-c.x,o.y-c.y)<35))){const d=(o.x-c.x)**2+(o.y-c.y)**2;if(d<bd){bd=d;tgt=o}}
+  if((k.wars.size||und&&k.pop>=80&&year>=40||cities.some(o=>!o.dead&&o.race==='undead'))&&R()<(und?.5:.45)){for(const c of k.cities){let tgt=null,bd=(und?75:60)**2;for(const o of cities)if(!o.dead&&o.king&&o.king!==k&&(und?o.race!=='undead':k.wars.has(o.king.id)||(o.race==='undead'&&Math.hypot(o.x-c.x,o.y-c.y)<35))){const d=(o.x-c.x)**2+(o.y-c.y)**2;if(d<bd){bd=d;tgt=o}}
     if(!tgt)continue;for(const u of MM.get(c)||[])if(!u.dead&&!u.march&&u.age>=16&&(u.veh||R()<(u.job==='guard'?.6:.15)))u.march=tgt}}
   if(k.nukeCD>0)k.nukeCD--;
   if(k.era>=5&&k.race==='human'&&k.wars.size&&k.warYears>=3&&k.nukeCD<=0&&res.uranium>=25&&R()<(k.ruler.trait==='aggr'?.4:k.ruler.trait==='peace'?.05:.2)){
@@ -1201,7 +1203,7 @@ function cityOfTile(i){return CI[wallC[i]]||null}
 function enemyOf(u,c){if(!c||c.dead||!u||!u.king||!c.king||c.king===u.king)return false;if((u.race==='undead')!==(c.race==='undead'))return true;return c.king.wars.has(u.king.id)}
 
 /* ---------- прочность построек ---------- */
-function bMax(b,c){const m=isModern(c);switch(b.type){case'hall':return 140+c.level*70;case'house':return m?(c.level>=5?110:70):35;case'tower':return 90;case'temple':return 80;case'factory':return 90;case'silo':return 120;case'pen':return 30;case'farm':return 0;default:return 50}}
+function bMax(b,c){const m=isModern(c);switch(b.type){case'hall':return(140+c.level*70)*(c.race==='dwarf'?1.5:1);case'wonder':return 400;case'cosmo':return 150;case'univ':case'museum':return 80;case'theater':return 60;case'house':return m?(c.level>=5?110:70):35;case'tower':return 90;case'temple':return 80;case'factory':return 90;case'silo':return 120;case'pen':return 30;case'farm':return 0;default:return 50}}
 function bHp(b,c){const mx=bMax(b,c);if(b.mhp!==mx){b.hp=b.mhp?b.hp/b.mhp*mx:mx;b.mhp=mx}return b.hp}
 function damageB(c,b,dmg,by,burn){if(!b||b.type==='farm'||c.dead||!c.buildings.includes(b))return;bHp(b,c);b.hp-=dmg;b.hit=tick;
   if(burn&&R()<.3)b.burn=Math.max(b.burn||0,rnd(40,90));
@@ -1267,7 +1269,7 @@ function workStep(u){const w=u.work,i=w.i,x=i%W,y=(i/W)|0;
   else if(w.k==='fire'){for(const j of[i,i-1,i+1,i-W,i+W])if(j>=0&&j<N&&fire[j]&&R()<(j===i?1:.5)){fire[j]=0;activeFires.delete(j)}if(S.fx)for(let k=0;k<6;k++)addPart(x+.5,y+.5,'steam');
     const b=w.b;if(b&&b.burn){b.burn=Math.max(0,b.burn-45);if(S.fx)for(let k=0;k<5;k++)addPart(b.x+.5,b.y+.6,'steam')}u.ff=null}
   else if(w.k==='repair'){const o=w.c;if(w.b&&o&&!o.dead&&o.buildings.includes(w.b)){bHp(w.b,o);w.b.hp=Math.min(w.b.mhp,w.b.hp+w.b.mhp*.35);w.b.burn=0;if(o.res.stone>1)o.res.stone-=.5;else if(o.res.wood>1)o.res.wood-=.5}
-    else if(w.wall!=null&&(wallT[w.wall]===3||wallT[w.wall]===4)){wallT[w.wall]=wallT[w.wall]===4?2:1;ensureWallHp();wallHp[w.wall]=WALLHP;
+    else if(w.wall!=null&&(wallT[w.wall]===3||wallT[w.wall]===4)){wallT[w.wall]=wallT[w.wall]===4?2:1;ensureWallHp();wallHp[w.wall]=o&&o.race==='dwarf'?100:WALLHP;
       for(const e of units)if(!e.dead&&!e.fly&&Math.floor(e.x)+Math.floor(e.y)*W===w.wall)hopOut(e)}u.rep=null}
   else if(w.k==='chop'){if(G.t[i]===T.FOREST)chopTree(i,u)}}
 function chopTree(i,u){setTile(i,T.GRASS);terrDirty=true;if(u&&u.city)u.city.res.wood+=1;if(S.fx)fx.push({k:'treefall',x:i%W+.5,y:((i/W)|0)+.9,t0:performance.now(),dir:u&&u.dir||1,cold:G.cold})}
@@ -1333,6 +1335,65 @@ function siegeStep(u,wp,spd){const c=u.march;if(!c||c.dead||Math.hypot(c.x-u.x,c
   if(!wp.range&&d<=1.4){if(!u.cd){damageB(c,b,rnd(wp.dmg[0],wp.dmg[1])*(u.str||1)*(u.race==='orc'?1.3:1)*(u.veh?2.5:1),u,u.race==='orc'&&R()<.2);u.cd=wp.cd;u.swing=3}u.mv=0;return true}
   u.tx=tx;u.ty=ty+.15;go(u,spd);return true}
 function crew(u,r){let n=0;each(u.x,u.y,r,e=>{if(e.race&&e.city===u.city&&e.job==='hunter')n++});return n}
+
+/* ================= v1.5: культура, искусство, наука, чудеса ================= */
+const CULT_COST=[0,80,250,550,1000,1800];
+function accus(s){const w=s.split(' ');for(let i=0;i<w.length;i++){const x=w[i];if(/ая$/.test(x))w[i]=x.slice(0,-2)+'ую';else if(/а$/.test(x))w[i]=x.slice(0,-1)+'у';else if(/ия$/.test(x))w[i]=x.slice(0,-1)+'ю';else if(/я$/.test(x))w[i]=x.slice(0,-1)+'ю';else break}return w.join(' ')}
+const CULT_N={human:['—','Письменность','Искусство','Наука','Возрождение','Эпоха чудес'],elf:['—','Руны','Песни звёзд','Магия знаний','Золотой лес','Эпоха чудес'],
+  dwarf:['—','Руны','Резьба по камню','Инженерия','Золотые чертоги','Эпоха чудес'],orc:['—','Знаки орды','Боевые песни','Шаманские тайны','Великая слава','Эпоха чудес'],
+  undead:['—','Тёмные письмена','Некромантия','Запретные знания','Чёрный расцвет','Эпоха чудес'],alien:['—','Архивы','Голограммы','Генетика','Звёздная гармония','Эпоха чудес']};
+const CULT_K={human:1.1,elf:1.35,dwarf:1,orc:.7,undead:.6,alien:.9};
+const BNAME_R={
+  library:{human:'библиотека',elf:'хранилище свитков',dwarf:'зал рун',orc:'дом шаманов',undead:'склеп знаний',alien:'архив'},
+  theater:{human:'театр',elf:'поющая поляна',dwarf:'зал саг',orc:'арена',undead:'зал теней',alien:'голотеатр'},
+  univ:{human:'университет',elf:'академия магии',dwarf:'гильдия инженеров',orc:'школа войны',undead:'тёмная академия',alien:'лаборатория'},
+  museum:{human:'музей',elf:'зал памяти',dwarf:'сокровищница',orc:'зал трофеев',undead:'музей костей',alien:'хранилище образцов'},
+  garden:{human:'парк',elf:'сад луны',dwarf:'грибной сад',orc:'поле силы',undead:'сад надгробий',alien:'биокупол'},
+  statue:{human:'памятник',elf:'статуя',dwarf:'каменный исполин',orc:'тотем героя',undead:'обелиск',alien:'монолит'},
+  wonder:{human:'Великий собор',elf:'Хрустальное древо',dwarf:'Великая кузня',orc:'Колизей орды',undead:'Чёрная пирамида',alien:'Звёздные врата'},
+  cosmo:{human:'космодром'}};
+function bName(t,r){const m=BNAME_R[t];return m?(m[r]||m.human):null}
+const CULT_B={library:{lv:2,c:1,wood:15,stone:5},theater:{lv:3,c:2,stone:20,gold:8},garden:{lv:2,c:2,wood:8},univ:{lv:3,c:3,stone:25,gold:15},museum:{lv:3,c:4,stone:30,gold:20},statue:{lv:3,c:4,stone:15,gold:10}};
+function cultJoy(c){let j=0;for(const b of c.buildings){const t=b.type;if(t==='library')j+=3;else if(t==='theater')j+=8;else if(t==='museum')j+=5;else if(t==='garden')j+=5;else if(t==='statue')j+=3;else if(t==='wonder')j+=15;else if(t==='cosmo')j+=6}return Math.min(32,j+(c.king.cult||0)*1.5)}
+function cultSci(k){let s=0;for(const c of k.cities)for(const b of c.buildings){if(b.type==='library')s+=.04;else if(b.type==='univ')s+=.12;else if(b.type==='cosmo')s+=.2}return Math.min(1,s)}
+
+/* ежегодно для каждого города: новые культурные постройки */
+function cultCity(c){const k=c.king,cl=k.cult||0;if(!cl||c.race==='undead'&&cl<2)return;
+  c.med=hasB(c,'univ')||c.race==='human'&&k.era>=4;
+  for(const t of['library','garden','theater','univ','museum','statue']){const q=CULT_B[t];if(cl<q.c||c.level<q.lv||hasB(c,t))continue;
+    if(t==='statue'&&k.capital!==c)continue;if(t==='museum'&&c.level<4&&k.capital!==c)continue;
+    if((q.wood||0)>c.res.wood||(q.stone||0)>c.res.stone||(q.gold||0)>c.res.gold)continue;
+    if(addBuilding(c,t)){c.res.wood-=q.wood||0;c.res.stone-=q.stone||0;c.res.gold-=q.gold||0;
+      if(t==='theater'||t==='univ'||t==='museum')logEv(`В городе ${c.name} открыли ${accus(bName(t,c.race))}`,'minor',c.x,c.y)}break}
+  // чудо света — одно на государство
+  if(cl>=5&&k.capital===c&&c.level>=4&&!k.wonder&&c.res.gold>=60&&c.res.stone>=60){if(addBuilding(c,'wonder')){c.res.gold-=60;c.res.stone-=60;k.wonder=c;
+      logEv(`«${k.name}» построили чудо света — ${bName('wonder',c.race)} в городе ${c.name}!`,'era',c.x,c.y);c.joy=12;for(const o of kings)if(o!==k&&!o.dead&&o.known&&o.known.has(k.id))relSet(o,k,relGet(o,k)+8)}}
+  if(k.wonder&&(k.wonder.dead||k.wonder.king!==k||!hasB(k.wonder,'wonder')))k.wonder=null;
+  // космос — люди после последней эпохи
+  if(c.race==='human'&&k.era>=5&&cl>=3&&k.capital===c&&c.level>=4&&!hasB(c,'cosmo')&&c.res.iron>=40&&c.res.gold>=30){if(addBuilding(c,'cosmo')){c.res.iron-=40;c.res.gold-=30;logEv(`«${k.name}» построили космодром в городе ${c.name}`,'era',c.x,c.y)}}
+  if(hasB(c,'cosmo')&&R()<.18){const b=c.buildings.find(b=>b.type==='cosmo');k.space=(k.space||0)+1;
+    if(S.fx)fx.push({k:'rocket',x:b.x+.5,y:b.y+1,t0:performance.now()});
+    const M=['отправили первый спутник','отправили первого человека в космос','высадились на Луне','построили космическую станцию','отправили экспедицию на Марс','основали базу на Марсе','запустили корабль к далёким звёздам'];
+    const m=M[Math.min(M.length-1,k.space-1)];if(k.space<=M.length||R()<.1)logEv(`«${k.name}» ${m}!`,'era',c.x,c.y);c.joy=Math.max(c.joy,4)}}
+
+/* ежегодно для государства: очки культуры, великие люди */
+const GREAT={human:[['Поэт','написал','великую поэму «{t}»'],['Художник','создал','картину «{t}», которой восхищается весь мир'],['Учёный','открыл','{d}'],['Композитор','написал','симфонию «{t}»'],['Врач','открыл','лекарство от чумы']],
+  elf:[['Бард','сложил','песнь «{t}»'],['Маг','открыл','{d}'],['Садовник','вырастил','поющее дерево'],['Звездочёт','нашёл|нашла','новую звезду и назвал её «{t}»']],
+  dwarf:[['Мастер','выковал','легендарный молот «{t}»'],['Инженер','изобрёл|изобрела','{d}'],['Резчик','высек|высекла','каменную сагу «{t}»']],
+  orc:[['Шаман','сочинил','боевую песнь «{t}», от которой дрожат горы'],['Воин','победил','на великих играх арены'],['Шаман','открыл','{d}']],
+  undead:[['Некромант','написал','Книгу Тьмы «{t}»'],['Тёмный мудрец','открыл','{d}']],
+  alien:[['Исследователь','расшифровал','сигнал из далёкой галактики'],['Генетик','создал','новый вид растений'],['Архивариус','собрал','голограмму всей истории мира']]};
+const GT=['Рассвет','Песнь ветра','Тихая река','Золотой час','Звёздный путь','Сердце гор','Последний закат','Весна','Дорога домой','Вечный огонь','Белые сады','Время перемен'];
+const GD={human:['законы движения','паровую машину','электричество','тайну полёта','радио','строение атома'],elf:['тайну вечного леса','заклинание исцеления','язык деревьев'],dwarf:['паровой бур','механические часы','прочнейшую сталь'],orc:['секрет боевого рога','целебный отвар'],undead:['заклинание вечной ночи','тайну воскрешения'],alien:['новый источник энергии']};
+function cultKing(k){if(!k.capital||!k.cities.length)return;const Rc=RACES[k.race];
+  let cp=0;for(const c of k.cities){cp+=c.pop*.012*(c.happy/60)+c.level*.5;for(const b of c.buildings){const t=b.type;if(t==='library')cp+=1;else if(t==='theater')cp+=1.5;else if(t==='univ')cp+=2;else if(t==='museum')cp+=2;else if(t==='wonder')cp+=4}}
+  cp*=(k.wars.size?.6:1.4)*(k.iq/100)*(k.era>=Rc.maxEra||k.race==='alien'?1.6:1)*(CULT_K[k.race]||1);
+  k.culture=(k.culture||0)+cp;k.cult=k.cult||0;
+  if(k.cult<5&&k.culture>=CULT_COST[k.cult+1]){k.cult++;const c=k.capital;logEv(`«${k.name}»: культура достигла уровня «${CULT_N[k.race][k.cult]}»`,'era',c.x,c.y)}
+  if(k.cult>=4)for(const o of kings)if(o!==k&&!o.dead&&k.known.has(o.id)&&o.race!=='undead'&&k.race!=='undead')relSet(o,k,relGet(o,k)+.6);
+  if(k.cult>=1&&R()<.035*k.cult){const c=pick(k.cities);const ppl=units.filter(u=>u.city===c&&!u.dead&&!u.veh&&u.age>=ADULT&&!u.great);if(!ppl.length)return;const u=pick(ppl);
+    const G_=pick(GREAT[k.race]||GREAT.human),f=u.sex==='f';const vv=G_[1].split('|'),verb=vv.length>1?(f?vv[1]:vv[0]):vv[0]+(f?'а':'');const what=G_[2].replace('{t}',pick(GT)).replace('{d}',pick(GD[k.race]||GD.human));
+    const role=f?({'Учёный':'Учёная','Поэт':'Поэтесса','Художник':'Художница','Тёмный мудрец':'Тёмная мудрица'}[G_[0]]||G_[0]):G_[0];u.great=role;u.iq+=10;logEv(`${role} ${u.name} из города ${c.name} ${verb} ${what}`,'minor',c.x,c.y);c.joy=Math.max(c.joy,3);k.culture+=15}}
 
 /* ================= sprites ================= */
 const SPR=new Map();
@@ -1402,6 +1463,7 @@ function drawB(x,t,r,cw,ch,v,m,lvl,b){
     else if(r==='orc'){poly('#8a6440',[2,B,16,B-30,30,B]);for(let k=0;k<3;k++)poly('#6a4a2e',[8+k*6,B,16,B-30,10+k*6,B]);poly('#2a1a10',[12,B,16,B-12,20,B]);R_('#e8e0c8',15,B-36,2,8);R_('#e8e0c8',12,B-34,8,2);R_('#a8322a',20,B-26,6,4)}
     else if(r==='undead'){R_('#3a3540',4,B-20,24,20);R_('#26222b',20,B-20,8,20);poly('#4a4252',[2,B-19,16,B-30,30,B-19]);R_('#1a1620',12,B-12,8,12);R_('#7bff9a',14,B-17,4,3);R_('#d8d2c4',5,B-24,2,5);R_('#d8d2c4',25,B-24,2,5);ell('#d8d2c4',16,B-30,3,2.5)}
     else{const g=x.createLinearGradient(0,B-28,0,B);g.addColorStop(0,'#e2e9f0');g.addColorStop(1,'#7f8c99');x.fillStyle=g;x.beginPath();x.arc(16,B-6,14,Math.PI,0);x.fill();R_('#5d6b78',2,B-6,28,6);R_('#5ff3ff',6,B-12,20,3);R_('#ffffff',15,B-26,2,4)}}
+  else if(CULT_ART.has(t))cultArt(x,t,r,cw,ch,v);
   else if((t==='apart'||t==='sky')&&r!=='human')raceTall(x,t,r,cw,ch,v);
   else if(t==='apart'){const brick=v===0?'#a65b44':v===1?'#b9b2a8':'#8a7f74';R_(brick,3,6,26,B-6);R_(shade(brick,.75),23,6,6,B-6);R_('#555',2,4,28,3);
     for(let fy=10;fy<B-6;fy+=8)for(let fx=6;fx<26;fx+=6)R_(hh(fx,fy+v)>.35?'#ffe08a':'#33404d',fx,fy,3,4);R_('#3a2a1c',14,B-7,4,7)}
@@ -1595,6 +1657,52 @@ function raceHall(x,r,Wd,B,lvl,m){const{R_,poly,ell,line}=artKit(x);const cx=Wd/
     for(const sx of[-1,1]){R_('#6b4a2e',cx+sx*20*u,ty-20*u,1.4*u,20*u);poly('#a8322a',[cx+sx*20*u+(sx>0?1.4*u:0),ty-20*u,cx+sx*26*u,ty-17*u,cx+sx*20*u+(sx>0?1.4*u:0),ty-14*u])}
     return}}
 
+/* ================= v1.5: культурные постройки и чудеса ================= */
+const PAL={human:{w:'#f0ece2',d:'#cfc6b4',r:'#5a6b8c',a:'#e0b84a'},elf:{w:'#e8f2e0',d:'#b9d4b0',r:'#3f9a4a',a:'#9fe0ff'},dwarf:{w:'#9a948c',d:'#7a746c',r:'#4e5560',a:'#e0b84a'},
+  orc:{w:'#8a6440',d:'#6a4a2e',r:'#a8322a',a:'#e8e0c8'},undead:{w:'#3a3540',d:'#26222b',r:'#4a4252',a:'#7bff9a'},alien:{w:'#dfe7ef',d:'#9aa7b5',r:'#5ff3ff',a:'#5ff3ff'}};
+Object.assign(BSIZE,{library:[1.2,1.3],theater:[1.6,1.25],univ:[1.6,1.7],museum:[1.5,1.35],garden:[1.4,.9],statue:[.7,1.5],wonder:[2.6,2.8],cosmo:[1.5,3]});
+const CULT_ART=new Set(['library','theater','univ','museum','garden','statue','wonder','cosmo']);
+function cultArt(x,t,r,cw,B,v){const{R_,poly,ell,line}=artKit(x);const P=PAL[r]||PAL.human,cx=cw/2;
+  const cols=(x0,x1,y0,n,c)=>{for(let k=0;k<n;k++)R_(c,x0+(x1-x0)*k/(n-1)-1.5,y0,3,B-y0-2)};
+  if(t==='library'){if(r==='alien'){R_(P.d,6,B-26,26,26);R_(P.w,6,B-26,20,26);for(let k=0;k<3;k++)R_('#5ff3ff',9+k*6,B-20,3,12);return}
+    if(r==='elf'){ell(P.r,cx,B-18,16,12);R_('#7a5332',cx-3,B-14,6,14);for(let k=0;k<4;k++)R_('#fff2b0',cx-10+k*6,B-22+(k%2)*4,2,2);return}
+    R_(P.w,4,B-22,cw-8,22);R_(P.d,cw-10,B-22,6,22);poly(P.r,[2,B-21,cx,B-32,cw-2,B-21]);cols(7,cw-7,B-20,4,P.d);
+    for(let k=0;k<3;k++)R_(['#b5432f','#2e86de','#7cc24f'][k],10+k*6,B-12,4,6);R_('#5a3a22',cx-2,B-8,5,8);R_(P.a,cx-1,B-30,2,4);return}
+  if(t==='theater'){if(r==='orc'){ell('#5a3d26',cx,B-8,cw/2-1,9);ell('#c9a06a',cx,B-8,cw/2-7,5);for(let k=0;k<9;k++)poly('#e8e0c8',[3+k*5.5,B-14,4.5+k*5.5,B-20,6+k*5.5,B-14]);return}
+    if(r==='alien'){x.fillStyle='#bfefff66';x.beginPath();x.arc(cx,B-2,cw/2-3,Math.PI,0);x.fill();R_('#5ff3ff',4,B-3,cw-8,2);ell('#ffffff',cx,B-14,3,3);return}
+    if(r==='elf'){ell('#5fb05a',cx,B-6,cw/2-2,7);for(let k=0;k<5;k++)ell('#3f9a4a',6+k*9,B-16,5,6);R_('#e8f2e0',cx-8,B-10,16,3);for(let k=0;k<6;k++)R_(k%2?'#ffd6e8':'#fff3a0',6+k*7,B-21,2,2);return}
+    for(let k=0;k<4;k++){x.fillStyle=k%2?P.w:P.d;x.beginPath();x.ellipse(cx,B-3,cw/2-2-k*4,9-k*2,0,Math.PI,0);x.fill()}
+    R_(P.d,cx-10,B-24,20,22);R_('#a8322a',cx-8,B-20,7,16);R_('#a8322a',cx+1,B-20,7,16);R_('#ffe08a',cx-1,B-20,2,16);poly(P.r,[cx-12,B-23,cx,B-30,cx+12,B-23]);return}
+  if(t==='univ'){if(r==='alien'){R_(P.d,10,B-30,cw-20,30);ell(P.w,cx,B-30,cw/2-8,8);for(let k=0;k<4;k++)R_('#5ff3ff',14+k*7,B-22,3,14);line('#5ff3ff',1.4,[cx,B-38,cx,B-54]);ell('#ffffff',cx,B-54,2,2);return}
+    R_(P.w,3,B-26,cw-6,26);R_(P.d,cw-12,B-26,9,26);for(let k=0;k<6;k++)R_(r==='undead'?'#7bff9a':'#ffe08a',7+k*7,B-20,3,5);
+    R_(P.w,cx-6,B-46,12,22);poly(P.r,[cx-8,B-46,cx,B-56,cx+8,B-46]);ell('#ffffff',cx,B-38,4,4);line('#333',1,[cx,B-38,cx,B-41,cx+2,B-38]);
+    if(r==='elf'){ell('#9fe0ff',cx,B-56,4,4)}if(r==='dwarf'){x.strokeStyle='#e0b84a';x.lineWidth=2;x.beginPath();x.arc(10,B-32,5,0,7);x.stroke();x.beginPath();x.arc(cw-10,B-32,4,0,7);x.stroke()}
+    R_('#5a3a22',cx-3,B-10,6,10);return}
+  if(t==='museum'){R_(P.w,4,B-28,cw-8,28);poly(P.w,[2,B-27,cx,B-38,cw-2,B-27]);poly(P.d,[8,B-28,cx,B-35,cw-8,B-28]);cols(8,cw-8,B-25,6,P.d);R_(P.d,2,B-3,cw-4,3);R_(P.a,cx-1,B-42,2,6);R_('#c0392b',cx+1,B-42,5,3);return}
+  if(t==='garden'){ell(r==='undead'?'#4a4252':r==='alien'?'#bfefff':'#5fb05a',cx,B-7,cw/2-2,7);if(r==='alien'){x.fillStyle='#bfefff55';x.beginPath();x.arc(cx,B-4,cw/2-4,Math.PI,0);x.fill()}
+    for(let k=0;k<4;k++){const tx=6+k*(cw-12)/3;if(r==='undead'){R_('#8a8278',tx-1.5,B-14,3,8);R_('#8a8278',tx-3,B-12,6,2)}else if(r==='dwarf'){R_('#d8c9a8',tx-1,B-12,2,6);ell('#c0392b',tx,B-13,4,2.5);ell('#fff',tx-1,B-13.5,1,.8)}else{R_('#6b4a2e',tx-1,B-15,2,8);ell('#3f9a4a',tx,B-17,4,4)}}
+    ell('#5a9fd6',cx,B-6,6,2.6);R_('#c9d4de',cx-1,B-12,2,6);ell('#bfe6ff',cx,B-12,2,1.5);for(let k=0;k<8;k++)R_(['#f5d020','#f070a0','#fff'][k%3],4+hh(k,v)*(cw-8),B-3-hh(v,k)*8,1.5,1.5);return}
+  if(t==='statue'){R_('#8f877c',4,B-8,cw-8,8);R_('#a59d92',6,B-10,cw-12,3);const c=r==='human'||r==='dwarf'?'#c9a04a':r==='undead'?'#2a2530':r==='alien'?'#dfe7ef':'#8a847c';
+    if(r==='alien'){R_('#14161a',cx-3,B-46,6,36);return}if(r==='orc'){R_('#6b4a2e',cx-2,B-44,4,34);ell('#e8e0c8',cx,B-42,4,3.5);R_('#a8322a',cx-6,B-30,12,3);return}
+    ell(c,cx,B-38,3,3);R_(c,cx-3,B-35,6,14);R_(c,cx-5,B-34,2,9);R_(c,cx+3,B-42,2,12);R_(c,cx-3,B-21,2,10);R_(c,cx+1,B-21,2,10);if(r==='elf'){R_('#9fe0ff',cx+3,B-46,2,4)}return}
+  if(t==='wonder'){const s=cw/48;
+    if(r==='human'){R_(P.w,8*s,B-40*s,32*s,40*s);R_(P.d,30*s,B-40*s,10*s,40*s);for(const tx of[6,36]){R_(P.w,tx*s,B-70*s,7*s,70*s);poly('#5a6b8c',[(tx-1)*s,B-70*s,(tx+3.5)*s,B-86*s,(tx+8)*s,B-70*s]);R_(P.a,(tx+3)*s,B-90*s,1*s,4*s)}
+      ell('#8fc6ff',24*s,B-28*s,6*s,6*s);for(let k=0;k<6;k++){const a=k*1.047;line('#e0b84a',Math.max(1,s*.6),[24*s,B-28*s,24*s+Math.cos(a)*6*s,B-28*s+Math.sin(a)*6*s])}
+      poly('#5a6b8c',[8*s,B-40*s,24*s,B-56*s,40*s,B-40*s]);x.fillStyle='#3a2a1c';x.beginPath();x.arc(24*s,B-8*s,5*s,Math.PI,0);x.fill();R_('#3a2a1c',19*s,B-8*s,10*s,8*s);return}
+    if(r==='elf'){poly('#7a5332',[18*s,B,21*s,B-50*s,27*s,B-50*s,30*s,B]);const g=x.createRadialGradient(24*s,B-62*s,0,24*s,B-62*s,24*s);g.addColorStop(0,'#ffffff');g.addColorStop(.35,'#bff6ff');g.addColorStop(1,'#7fd0ff00');x.fillStyle=g;x.fillRect(0,B-90*s,48*s,56*s);
+      for(let k=0;k<10;k++){const a=hh(k,3),b=hh(3,k);poly(k%2?'#bfefff':'#9fe0ff',[(8+a*32)*s,(B-50*s)-b*30*s,(10+a*32)*s,(B-60*s)-b*30*s,(12+a*32)*s,(B-50*s)-b*30*s])}
+      for(const sx of[-1,1])line('#7a5332',Math.max(1,2*s),[24*s,B-40*s,24*s+sx*14*s,B-56*s]);ell('#3f9a4a',24*s,B-4*s,22*s,4*s);return}
+    if(r==='dwarf'){poly('#6f685f',[0,B,14*s,B-70*s,34*s,B-70*s,48*s,B]);R_('#e0b84a',10*s,B-36*s,28*s,3*s);R_('#2a2422',16*s,B-26*s,16*s,26*s);const g=x.createLinearGradient(0,B-26*s,0,B);g.addColorStop(0,'#ffcf6a');g.addColorStop(1,'#ff6a1a');x.fillStyle=g;x.fillRect(18*s,B-20*s,12*s,20*s);
+      R_('#3a3540',14*s,B-56*s,20*s,7*s);R_('#3a3540',19*s,B-49*s,10*s,6*s);R_('#5a5048',30*s,B-86*s,5*s,18*s);R_('#ff8a3a',30*s,B-86*s,5*s,2*s);for(const tx of[6,40])R_('#e0b84a',tx*s,B-12*s,2*s,10*s);return}
+    if(r==='orc'){for(let k=0;k<3;k++){x.fillStyle=k%2?'#7a5636':'#6a4a2e';x.beginPath();x.ellipse(24*s,B-(10+k*16)*s,(22-k*2)*s,(9-k)*s,0,0,7);x.fill()}for(let k=0;k<12;k++)R_('#2a1a10',(5+k*3.3)*s,B-(14+(k%3)*16)*s,1.6*s,5*s);
+      for(let k=0;k<10;k++)poly('#e8e0c8',[(4+k*4.4)*s,B-52*s,(5.5+k*4.4)*s,B-60*s,(7+k*4.4)*s,B-52*s]);R_('#a8322a',8*s,B-70*s,1.5*s,18*s);poly('#a8322a',[9.5*s,B-70*s,17*s,B-66*s,9.5*s,B-62*s]);return}
+    if(r==='undead'){poly('#1c1820',[2*s,B,24*s,B-80*s,46*s,B]);poly('#14111a',[24*s,B-80*s,46*s,B,24*s,B]);for(let k=1;k<6;k++)line('#2f2a36',Math.max(1,.8*s),[(2+k*3.6)*s,B-k*13*s,(46-k*3.6)*s,B-k*13*s]);
+      ell('#7bff9a',24*s,B-50*s,5*s,3*s);ell('#0c0a10',24*s,B-50*s,2*s,2.6*s);const g=x.createRadialGradient(24*s,B-80*s,0,24*s,B-80*s,10*s);g.addColorStop(0,'#eaffef');g.addColorStop(1,'#7bff9a00');x.fillStyle=g;x.fillRect(14*s,B-90*s,20*s,20*s);return}
+    x.strokeStyle='#dfe7ef';x.lineWidth=5*s;x.beginPath();x.ellipse(24*s,B-44*s,18*s,30*s,0,0,7);x.stroke();const g=x.createRadialGradient(24*s,B-44*s,0,24*s,B-44*s,18*s);g.addColorStop(0,'#ffffff');g.addColorStop(.4,'#7f5fff');g.addColorStop(1,'#5ff3ff44');x.fillStyle=g;x.beginPath();x.ellipse(24*s,B-44*s,15*s,27*s,0,0,7);x.fill();
+    R_('#9aa7b5',8*s,B-8*s,32*s,8*s);R_('#5ff3ff',8*s,B-8*s,32*s,1.5*s);return}
+  if(t==='cosmo'){R_('#7a7a74',2,B-4,cw-4,4);R_('#9a5a3a',6,8,3,B-12);for(let y=12;y<B-6;y+=7)line('#9a5a3a',1,[6,y,cw*.42,y+4]);
+    R_('#f4f4f0',cw*.5,20,9,B-30);poly('#c0392b',[cw*.5,20,cw*.5+4.5,6,cw*.5+9,20]);R_('#c0392b',cw*.5,B-14,9,3);poly('#9aa',[cw*.5-4,B-10,cw*.5,B-22,cw*.5,B-10]);poly('#9aa',[cw*.5+13,B-10,cw*.5+9,B-22,cw*.5+9,B-10]);R_('#2e86de',cw*.5+2,30,5,2)}}
+
 /* ================= camera ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');let dpr=1;
 const cam={x:0,y:0,z:6};
@@ -1623,7 +1731,7 @@ function redrawPaths(){const d=pathImg.data,eraOf={};for(const k of kings)eraOf[
   pathCtx.putImageData(pathImg,0,0);pathDirty=false}
 function redrawSnow(){const a=snowCtx.createImageData(W,H);for(const i of snowList){const v=Math.min(1,snow[i]/80);a.data[i*4]=245;a.data[i*4+1]=248;a.data[i*4+2]=255;a.data[i*4+3]=v*225}snowCtx.putImageData(a,0,0);snowDirty=false}
 
-const TH_IC={hide:'❗',defend:'⚔️',beast:'⚔️',siege:'⚔️',hurt:'➕',fire:'💧',repair:'🔨',dig:'⛏️',bridge:'🔨',gate:'⛏️',breach:'💥',chat:'💬',think:'❔'};
+const TH_IC={hurt:'➕',fire:'💧',repair:'🔨',dig:'⛏️',bridge:'🔨',gate:'⛏️',breach:'💥',think:'❔'};
 /* ================= particles ================= */
 function addPart(x,y,k,s=1){if(!S.fx&&k!=='levelup')return;if(parts.length>2600)return;
   const p={x,y,z:0,vx:0,vy:0,vz:0,life:0,max:1,k,s};
@@ -1837,9 +1945,10 @@ function render(dt){
     else if(f.k==='beam'){const a=1-age/900;if(a<=0)continue;const g=ctx.createLinearGradient(p.x,p.y-z*6,p.x,p.y);g.addColorStop(0,`rgba(120,255,240,0)`);g.addColorStop(1,`rgba(160,255,240,${a*.7})`);ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(p.x-z*.3,p.y-z*6);ctx.lineTo(p.x+z*.3,p.y-z*6);ctx.lineTo(p.x+z*.9,p.y);ctx.lineTo(p.x-z*.9,p.y);ctx.fill()}
     else if(f.k==='fall'){const k=Math.min(1,age/900),W_=f.bw*z,H_=f.bh*z;if(k>=1)continue;ctx.save();ctx.beginPath();ctx.rect(p.x-W_*3,p.y-H_*3,W_*6,H_*3+z*.1);ctx.clip();ctx.globalAlpha=1-k*k;ctx.translate(p.x+f.dir*k*k*W_*.25,p.y+k*k*H_*.85);ctx.rotate(f.dir*k*k*.45);ctx.drawImage(f.sp,-W_/2,-H_,W_,H_);ctx.restore();ctx.globalAlpha=1;if(S.fx&&R()<.4)addPart(f.x+rnd(-.5,.5)*f.bw,f.y-.1,'cloud',f.bw)}
     else if(f.k==='treefall'){const k=Math.min(1,age/650),ang=f.dir*k*k*1.45,al=age>650?Math.max(0,1-(age-650)/350):1;if(al<=0)continue;ctx.save();ctx.globalAlpha=al;ctx.translate(p.x,p.y);ctx.rotate(ang);ctx.fillStyle='#6b4a2e';ctx.fillRect(-z*.07,-z*.55,z*.14,z*.55);ctx.fillStyle=f.cold?'#2f5a40':'#2f7a38';ctx.beginPath();ctx.ellipse(0,-z*.7,z*.3,z*.36,0,0,7);ctx.fill();ctx.fillStyle=f.cold?'#3f6f50':'#3f9a4a';ctx.beginPath();ctx.ellipse(-z*.08,-z*.78,z*.17,z*.2,0,0,7);ctx.fill();ctx.restore();ctx.globalAlpha=1;if(!f.d&&age>620){f.d=1;for(let j=0;j<4;j++)addPart(f.x+f.dir*.7,f.y,'dust')}}
+    else if(f.k==='rocket'){const k=age/4500;if(k>=1)continue;const up=k*k*z*60,rx=p.x+k*k*z*6,ry=p.y-z*2-up;ctx.save();ctx.translate(rx,ry);ctx.rotate(k*.15);ctx.fillStyle='#f4f4f0';ctx.fillRect(-z*.14,-z*.9,z*.28,z*.9);ctx.fillStyle='#c0392b';ctx.beginPath();ctx.moveTo(-z*.14,-z*.9);ctx.lineTo(0,-z*1.25);ctx.lineTo(z*.14,-z*.9);ctx.fill();const fl=z*(.35+Math.random()*.25);const g=ctx.createLinearGradient(0,0,0,fl);g.addColorStop(0,'#fff6c0');g.addColorStop(.5,'#ff9a2a');g.addColorStop(1,'#ff4a1a00');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-z*.12,0);ctx.lineTo(0,fl);ctx.lineTo(z*.12,0);ctx.fill();ctx.restore();if(S.fx&&R()<.7&&k<.6){const w=s2w?s2w(rx,ry+z*.4):null;if(w)addPart(w.x,w.y,'smoke',1.2)}}
     else if(f.k==='ring'){const k=age/600;if(k>=1)continue;ctx.strokeStyle=`rgba(255,240,210,${(1-k)*.7})`;ctx.lineWidth=Math.max(1,z*.16*(1-k));ctx.beginPath();ctx.ellipse(p.x,p.y,f.r*z*(.3+k*1.7),f.r*z*(.3+k*1.7)*.6,0,0,7);ctx.stroke()}
     else if(f.k==='gift'){const a=1-age/700;if(a<=0)continue;ctx.strokeStyle=f.c;ctx.globalAlpha=a;ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,f.r*z*(1+age/700),0,7);ctx.stroke();ctx.globalAlpha=1}}
-  fx=fx.filter(f=>now-f.t0<(f.k==='nuke'?NUKE_DUR:f.k==='meteor'?900:f.k==='quake'?3000:f.k==='wave'?1600:f.k==='beam'?900:f.k==='fall'||f.k==='treefall'?1000:f.k==='ring'?600:800));
+  fx=fx.filter(f=>now-f.t0<(f.k==='nuke'?NUKE_DUR:f.k==='meteor'?900:f.k==='quake'?3000:f.k==='wave'?1600:f.k==='beam'?900:f.k==='fall'||f.k==='treefall'?1000:f.k==='ring'?600:f.k==='rocket'?4500:800));
   for(const ev of events){const p=w2s(ev.x,ev.y);
     if(ev.k==='tornado'){for(let j=0;j<10;j++){const yy=p.y-j*z*.45,rr=z*(.35+j*.13),off=Math.sin(time*6+j*.7)*z*.25;ctx.fillStyle=`rgba(150,140,130,${.55-j*.035})`;ctx.beginPath();ctx.ellipse(p.x+off,yy,rr,rr*.32,0,0,7);ctx.fill()}
       ctx.strokeStyle='rgba(90,80,70,.5)';ctx.lineWidth=1.5;for(let j=0;j<4;j++){ctx.beginPath();ctx.ellipse(p.x,p.y-z*(1+j),z*(.6+j*.35),z*(.18+j*.1),0,time*5+j,time*5+j+2.5);ctx.stroke()}}
@@ -2049,7 +2158,7 @@ function showUnit(u,wx,wy){const box=$('#info');const tr={long:'долголет
   if(u.sp){box.innerHTML=`<b>${SPECIES[u.sp].name}</b><br>Возраст: ${Math.floor(u.age)} лет`;placeInfo(wx,wy);return}
   const Rc=RACES[u.race];
   box.innerHTML=u.veh?`<b>${WEAP[u.weapon].name}</b><br>${u.king?esc(u.king.name):''}<br>Прочность: ${Math.round(u.hp)}/${Math.round(u.mhp)}${u.kills?'<br>Победы: '+u.kills:''}`:
-    `<b>${esc(u.name)}</b><br>${Rc.one}, ${u.sex==='f'?'женщина':'мужчина'}, ${Math.floor(u.age)} лет<br>Ум: ${Math.round(u.iq)} (${iqOne(u.iq,u.sex)})<br>Здоровье: ${Math.max(0,Math.round(u.hp))}/${Math.round(u.mhp)}${u.sick>0?' · <span style="color:#9be36a">болен</span>':''}`+
+    `<b>${esc(u.name)}</b>${u.great?' <span style="color:#e0a0ff">· '+u.great+'</span>':''}<br>${Rc.one}, ${u.sex==='f'?'женщина':'мужчина'}, ${Math.floor(u.age)} лет<br>Ум: ${Math.round(u.iq)} (${iqOne(u.iq,u.sex)})<br>Здоровье: ${Math.max(0,Math.round(u.hp))}/${Math.round(u.mhp)}${u.sick>0?' · <span style="color:#9be36a">болен</span>':''}`+
     `${u.job&&JOBS[u.job]?'<br>Занятие: '+JOBS[u.job].replace(/ы$|и$/,'').replace('страж','стражник').replace('ремесленник','ремесленник'):''}${u.weapon&&u.age>=ADULT?'<br>Оружие: '+WEAP[u.weapon].name:''}${u.kills?'<br>Победы: '+u.kills:''}<br><span style="color:#9fd8ff">Сейчас: ${thought(u)}</span>${u.mate&&!u.mate.dead?'<br>Семья: '+esc(u.mate.name):''}`+
     `<br>${u.city?esc(u.city.name)+', ':''}${u.king?esc(u.king.name):'странник'}${u.exp?'<br><span style="color:#ffe08a">Переселенец: идёт основать новый город</span>':''}${u.job==='scout'&&u.sx?'<br><span style="color:#ffe08a">Разведчик в походе</span>':''}${u.traits.length?'<br>Дары: '+u.traits.map(x=>tr[x]).filter(Boolean).join(', '):''}${u.march?'<br><span style="color:#ff8a7a">В походе на '+esc(u.march.name)+'</span>':''}`;
   placeInfo(wx,wy)}
@@ -2085,7 +2194,7 @@ function renderSide(){if(!sideMode)return;const b=$('#sideBody');
     <div class="sub">Чем заняты</div><div class="chips">${Object.entries(s.jobs).sort((a,b)=>b[1]-a[1]).map(([j,n])=>`<span>${JOBS[j]||j} ${n}</span>`).join('')}</div>
     <div class="sub">Армия</div><div class="chips"><span>стража и воины ${s.army}</span>${s.mages?`<span>маги ${s.mages}</span>`:''}${s.veh?`<span>техника ${s.veh}</span>`:''}${Object.entries(s.weap).map(([w,n])=>`<span>${w.toLowerCase()} ${n}</span>`).join('')}</div>
     ${Object.keys(c.deaths||{}).length?`<div class="sub">Умерло за всё время</div><div class="chips">${Object.entries(c.deaths).sort((a,b)=>b[1]-a[1]).map(([k2,n])=>`<span>${CAUSES[k2]||k2} ${n}</span>`).join('')}</div>`:''}
-    <div class="sub">Постройки</div><div class="chips">${Object.entries(bc).map(([t,n])=>`<span>${t==='hall'?HALLN[c.race]:BN[t]||t}${n>1?' '+n:''}</span>`).join('')}${c.wall>0?`<span>стена ${Math.round(c.wall*100)}%</span>`:''}${c.graves?`<span>могил ${c.graves}</span>`:''}</div>
+    <div class="sub">Постройки</div><div class="chips">${Object.entries(bc).map(([t,n])=>`<span>${t==='hall'?HALLN[c.race]:bName(t,c.race)||BN[t]||t}${n>1?' '+n:''}</span>`).join('')}${c.wall>0?`<span>стена ${Math.round(c.wall*100)}%</span>`:''}${c.graves?`<span>могил ${c.graves}</span>`:''}</div>
     ${nx?`<div class="sub">Чтобы стать: ${lvlName(c.race,c.level+1).toLowerCase()}</div><div class="req">${req}</div>`:'<div class="sub">Высший уровень города</div>'}
     <button class="back wide" id="toKing">Государство «${esc(k.name)}»</button>`;
     $('#toKing').onclick=()=>openCard('king',k);return}
@@ -2095,7 +2204,7 @@ function renderSide(){if(!sideMode)return;const b=$('#sideBody');
       return`<button class="kg" data-k="${o.id}" style="border-color:${o.col}"><b style="color:${o.col}">${esc(o.name)}</b><small>${RACES[o.race].name} · отношения ${Math.round(v)} · ${st}</small></button>`}).join('');
     b.innerHTML=`<div class="cc">${Rc.name} · основано в ${k.founded} г.</div>
     <div class="kv"><span>Правитель</span><b>${esc(rulerName(k))}, ${Math.floor(k.ruler.age)} лет</b></div><div class="kv"><span>Характер</span><b>${TRAITS[k.ruler.trait][k.ruler.sex==='f'?'f':'n']}</b></div>
-    <div class="kv"><span>Эпоха</span><b>${eraName(k.race,k.era)}</b></div>${k.era<Rc.maxEra&&k.race!=='alien'?`<div class="kv"><span>Знания до новой эпохи</span><b>${Math.round(nextE)}%</b></div>${bar(nextE,'#7fb0ff')}${(()=>{const g=ERA_GATE[k.era+1],ex=k.ex||k.res||{};const need=['iron','coal','uranium'].filter(r=>g[r]).map(r=>`<span class="${(ex[r]||0)>=g[r]?'ok':'no'}">${{iron:'железо',coal:'уголь',uranium:'уран'}[r]} ${Math.floor(ex[r]||0)}/${g[r]}</span>`).join(' ');return need?`<div class="req">Нужно: ${need}</div>`:''})()}`:''}
+    <div class="kv"><span>Эпоха</span><b>${eraName(k.race,k.era)}</b></div><div class="kv"><span>Культура</span><b>${CULT_N[k.race][k.cult||0]}</b></div>${(k.cult||0)<5?bar(Math.min(100,(k.culture||0)/CULT_COST[(k.cult||0)+1]*100),'#e0a0ff'):''}${k.wonder&&!k.wonder.dead?`<div class="kv"><span>Чудо света</span><b>${bName('wonder',k.race)}</b></div>`:''}${k.space?`<div class="kv"><span>Полётов в космос</span><b>${k.space}</b></div>`:''}${k.era<Rc.maxEra&&k.race!=='alien'?`<div class="kv"><span>Знания до новой эпохи</span><b>${Math.round(nextE)}%</b></div>${bar(nextE,'#7fb0ff')}${(()=>{const g=ERA_GATE[k.era+1],ex=k.ex||k.res||{};const need=['iron','coal','uranium'].filter(r=>g[r]).map(r=>`<span class="${(ex[r]||0)>=g[r]?'ok':'no'}">${{iron:'железо',coal:'уголь',uranium:'уран'}[r]} ${Math.floor(ex[r]||0)}/${g[r]}</span>`).join(' ');return need?`<div class="req">Нужно: ${need}</div>`:''})()}`:''}
     <div class="grid2"><div><big>${k.cities.length}</big>городов</div><div><big>${k.pop}</big>жителей</div><div><big>${Math.round(k.iq)}</big>средний ум</div><div><big>${Math.round(strength(k))}</big>сила</div></div>
     <div class="kv"><span>Знакомые народы</span><b>${k.known.size}</b></div><div class="kv"><span>Найдено мест для городов</span><b>${k.sites.length}</b></div>
     <div class="sub">Города</div><div class="chips">${k.cities.map(c=>`<button class="chipb" data-c="${c.id}">${esc(c.name)} · ${c.pop}</button>`).join('')}</div>
