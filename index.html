@@ -44,7 +44,7 @@ h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.05}
     <button class="mbtn alt" data-go="about">Как играть</button>
     <button class="mbtn alt" id="loreBtn">Лор мира</button>
   </div>
-  <div class="ver">Версия 2.5 · Создатель: <b>liveemir</b></div>
+  <div class="ver">Версия 2.6 · Создатель: <b>liveemir</b></div>
 </section>
 
 <style>
@@ -358,19 +358,26 @@ function flushTex(){if(!dirty.on)return;texCtx.putImageData(img,0,0,dirty.x0*TS,
 function groundCol(t){if(t===T.FOREST)return G.cold?[150,172,150]:[58,112,46];if(t===T.HILLS)return G.cold?[160,176,150]:[120,148,70];if(t===T.MOUNT)return[112,105,97];return TC[t]}
 function setP(X,Y,r,g,b){const o=(Y*W*TS+X)*4;D[o]=r;D[o+1]=g;D[o+2]=b;D[o+3]=255}
 function shadeP(X,Y,k){const o=(Y*W*TS+X)*4;D[o]*=k;D[o+1]*=k;D[o+2]*=k}
+const PK={t:0,wv:0};
+function smoothPick(x,y,X,Y,t){if(t===T.RIVER||t===T.BRIDGE){PK.t=t;PK.wv=isWater(t)?1:0;return}
+  const fx=(X+.5)/TS-.5,fy=(Y+.5)/TS-.5,ix=Math.floor(fx),iy=Math.floor(fy),ax=fx-ix,ay=fy-iy;let wv=0;
+  let t0,t1,t2,t3,w0,w1,w2,w3;
+  for(let k=0;k<4;k++){let tx=ix+(k&1),ty=iy+(k>>1);if(tx<0)tx=0;if(ty<0)ty=0;if(tx>=W)tx=W-1;if(ty>=H)ty=H-1;let tt=G.t[ty*W+tx];if(tt===T.RIVER||tt===T.BRIDGE)tt=isWater(t)?T.SHALLOW:t;const w=(k&1?ax:1-ax)*(k>>1?ay:1-ay);if(isWater(tt))wv+=w;
+    if(k===0){t0=tt;w0=w}else if(k===1){t1=tt;w1=w}else if(k===2){t2=tt;w2=w}else{t3=tt;w3=w}}
+  const wat=wv+(hh(X*7+3,Y*3+1)-.5)*.16>.5;let best=-1,bs=-9;const T4=[t0,t1,t2,t3],W4_=[w0,w1,w2,w3];
+  for(let k=0;k<4;k++){const tt=T4[k];if(isWater(tt)!==wat)continue;let sc=0;for(let j=0;j<4;j++)if(T4[j]===tt)sc+=W4_[j];sc+=(hh(X+tt*31,Y*7+tt*13)-.5)*.42;if(sc>bs){bs=sc;best=tt}}
+  PK.t=best<0?t:best;PK.wv=wv}
 function paintTile(i,init){
   const x=i%W,y=(i/W)|0,t=G.t[i],water=isWater(t);
   const tL=x>0?G.t[i-1]:t,tR=x<W-1?G.t[i+1]:t,tU=y>0?G.t[i-W]:t,tD=y<H-1?G.t[i+W]:t;
   const base=groundCol(t);let L;
   if(water)L=.78+(G.h[i]+1)*.32;
   else{const sl=(G.h[i]-(x>0?G.h[i-1]:G.h[i]))+(G.h[i]-(y>0?G.h[i-W]:G.h[i]));L=1+clamp(sl*3,-.16,.16)+G.h[i]*.06}
-  const amp=VAR[t];
   for(let py=0;py<TS;py++)for(let px=0;px<TS;px++){
-    const X=x*TS+px,Y=y*TS+py,n=hh(X,Y);const k=L+(n-.5)*amp;
+    const X=x*TS+px,Y=y*TS+py,n=hh(X,Y);smoothPick(x,y,X,Y,t);const tp=PK.t,wv=PK.wv;{const t=tp,water=isWater(tp),base=groundCol(tp),amp=VAR[tp];const k=L+(n-.5)*amp;
     let r=base[0]*k,g=base[1]*k,b=base[2]*k;
-    let nb=-1;if(px===0&&tL!==t)nb=tL;else if(px===TS-1&&tR!==t)nb=tR;else if(py===0&&tU!==t)nb=tU;else if(py===TS-1&&tD!==t)nb=tD;
-    if(nb>=0){if(water&&!isWater(nb)){if(n>.25){r=r*.4+215*.6;g=g*.4+236*.6;b=b*.4+250*.6}}else{const c=groundCol(nb);r=r*.6+c[0]*.4;g=g*.6+c[1]*.4;b=b*.6+c[2]*.4}}
-    else if(water&&(px===1||px===TS-2||py===1||py===TS-2)){const nn=px===1?tL:px===TS-2?tR:py===1?tU:tD;if(!isWater(nn)&&n>.6){r+=30;g+=30;b+=25}}
+    if(!water&&wv>.28&&t!==T.MOUNT&&t!==T.SNOW&&t!==T.ICE&&t!==T.LAVA&&t!==T.RIVER&&t!==T.BRIDGE){const f=Math.min(1,(wv-.28)/.22)*.75;r=r*(1-f)+226*f;g=g*(1-f)+207*f;b=b*(1-f)+140*f}
+    else if(water&&wv<.64&&wv>0){const f=Math.max(0,(.64-wv)/.14);if(n>.35-f*.3){r+=(230-r)*f*.55;g+=(240-g)*f*.55;b+=(250-b)*f*.5}}
     if(t===T.GRASS){if(n>.988){const f=hh(X+1,Y);if(f<.33){r=245;g=220;b=80}else if(f<.66){r=245;g=245;b=235}else{r=240;g=140;b=175}}else if(n<.1){r*=.86;g*=.9}}
     else if(t===T.SAND||t===T.DESERT){if(n>.93){r*=1.07;g*=1.07;b*=1.05}if(t===T.DESERT&&((px+(y*3))%8===0)&&py>2&&n>.4){r*=.93;g*=.92}}
     else if(water||t===T.RIVER){if(((px+py*2+x*3+y*5)%9===0)&&n>.45){r+=16;g+=22;b+=26}}
@@ -381,7 +388,7 @@ function paintTile(i,init){
     else if(t===T.ICE){if((px+py)%6===0&&n>.55){r=245;g=250;b=255}}
     else if(t===T.SNOW){if(n<.12){r*=.93;g*=.95}}
     if(G.out&&G.out[i]&&!water){const l=(r+g+b)/3;r=(r*.55+l*.45)*.86;g=(g*.55+l*.45)*.86;b=(b*.55+l*.45)*.9}
-    setP(X,Y,r,g,b);
+    setP(X,Y,r,g,b);}
   }
   const hv=hh(x*7+1,y*13+5);
   if(t===T.FOREST){const pos=hv<.5?[[2,2],[5,4],[2,6]]:[[5,2],[2,4],[5,6]];for(const[cx,cy]of pos)tree(x,y,cx,cy,G.cold)}
@@ -406,7 +413,7 @@ function drawOre(x,y,k){
   const pts=[[2,5],[3,5],[2,4],[5,3],[6,3],[5,4],[4,6],[5,6]];
   for(let j=0;j<pts.length;j++){const[a,b]=pts[j];const c=j%3===0?C[1]:C[0];setP(x*TS+a,y*TS+b,c[0],c[1],c[2])}
 }
-function setTile(i,t){if(G.t[i]===t)return;G.t[i]=t;paintTile(i);const x=i%W;if(x>0)paintTile(i-1);if(x<W-1)paintTile(i+1);if(i>=W)paintTile(i-W);if(i<N-W)paintTile(i+W)}
+function setTile(i,t){if(G.t[i]===t)return;G.t[i]=t;const x=i%W,y=(i/W)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)paintTile(Y*W+X)}}
 
 /* ================= real-world shaped maps ================= */
 const UZ_BORDER=[[56.0,45.0],[58.3,45.6],[59.8,45.4],[61.0,44.5],[62.0,43.6],[64.0,43.7],[65.2,43.4],[66.0,42.9],[66.5,42.2],[67.8,41.3],[68.4,40.7],[69.0,41.3],[70.2,42.1],[70.9,42.3],[71.2,41.8],[70.6,41.3],[71.6,41.5],[72.6,41.1],[73.2,40.8],[72.6,40.3],[71.6,40.15],[70.7,40.2],[70.4,40.6],[69.9,40.9],[69.3,40.6],[69.0,40.2],[68.6,39.7],[68.0,39.4],[67.6,39.2],[68.3,38.7],[68.4,38.0],[67.9,37.4],[67.3,37.2],[66.6,37.4],[66.3,37.95],[65.6,38.25],[64.4,38.95],[63.5,39.4],[62.4,40.0],[61.9,41.0],[61.1,41.2],[60.3,41.2],[60.0,41.6],[59.4,42.3],[58.4,42.5],[57.8,42.0],[57.0,41.3],[56.0,41.3]];
@@ -1916,7 +1923,7 @@ function cultArt(x,t,r,cw,B,v){const{R_,poly,ell,line}=artKit(x);const P=PAL[r]|
     R_('#f4f4f0',cw*.5,20,9,B-30);poly('#c0392b',[cw*.5,20,cw*.5+4.5,6,cw*.5+9,20]);R_('#c0392b',cw*.5,B-14,9,3);poly('#9aa',[cw*.5-4,B-10,cw*.5,B-22,cw*.5,B-10]);poly('#9aa',[cw*.5+13,B-10,cw*.5+9,B-22,cw*.5+9,B-10]);R_('#2e86de',cw*.5+2,30,5,2)}}
 
 /* ================= camera ================= */
-const cv=$('#cv'),ctx=cv.getContext('2d');let dpr=1;
+const cv=$('#cv');let ctx=cv.getContext('2d');let dpr=1;
 const cam={x:0,y:0,z:6};
 function resize(){dpr=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr}
 addEventListener('resize',()=>{resize();if(G)clampCam()});resize();
@@ -2056,7 +2063,7 @@ function render(dt){
     for(const b of c.buildings)if(b.type!=='farm'&&b.type!=='pen')drawList.push({y:b.y+.99,b,c})}
   for(const a of animals)if(vis(a.x,a.y))drawList.push({y:a.y,a});
   for(const u of units)if(!u.aboard&&!u.sleep&&!u.hid&&vis(u.x,u.y))drawList.push({y:u.y+(u.fly?.6:0),u});
-  drawList.sort((p,q)=>p.y-q.y);
+  drawList.sort((p,q)=>p.y-q.y);drawTeams(ctx,z,vis,time);
   const us=Math.max(.5,Math.min(z/18,3.2));
   for(const d of drawList){
     if(d.b){const{b,c}=d;
@@ -2127,13 +2134,13 @@ function render(dt){
   // particles
   for(const q of parts){const p=w2s(q.x,q.y),a=1-q.life/q.max,zz=q.z*z;
     if(q.k==='smoke'){ctx.fillStyle=`rgba(${q.s>1?70:110},${q.s>1?70:110},${q.s>1?72:115},${a*.45})`;ctx.beginPath();ctx.arc(p.x,p.y-zz,q.s*z,0,7);ctx.fill()}
-    else if(q.k==='flame'){ctx.fillStyle=`rgba(255,${180+a*60|0},60,${a})`;ctx.fillRect(p.x-z*q.s*.5,p.y-zz,z*q.s,z*q.s)}
+    else if(q.k==='flame'){glowDot(ctx,p.x,p.y-zz,z*q.s*1.1,[255,150+a*80|0,50],a)}
     else if(q.k==='fireball'){const r=q.s*z*(.6+q.life/q.max);const g=ctx.createRadialGradient(p.x,p.y-zz,0,p.x,p.y-zz,r);g.addColorStop(0,`rgba(255,250,200,${a})`);g.addColorStop(.4,`rgba(255,160,40,${a*.9})`);g.addColorStop(1,'rgba(200,40,10,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y-zz,r,0,7);ctx.fill()}
     else if(q.k==='debris'){ctx.fillStyle='#4a3f36';ctx.fillRect(p.x,p.y-zz,Math.max(1,z*.1),Math.max(1,z*.1))}
-    else if(q.k==='spark'){ctx.fillStyle=`rgba(255,240,150,${a})`;ctx.fillRect(p.x,p.y-zz,Math.max(1,z*.08),Math.max(1,z*.08))}
+    else if(q.k==='spark'){glowDot(ctx,p.x,p.y-zz,Math.max(2,z*.22),[255,220,120],a)}
     else if(q.k==='bubble'){ctx.strokeStyle=`rgba(150,240,110,${a})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y-zz,Math.max(1.5,z*.08),0,7);ctx.stroke()}
-    else if(q.k==='shadow'){ctx.fillStyle=`rgba(170,110,255,${a})`;ctx.fillRect(p.x,p.y-zz,Math.max(1,z*.1),Math.max(1,z*.1))}
-    else if(q.k==='magic'){ctx.fillStyle=`rgba(160,255,180,${a})`;ctx.fillRect(p.x,p.y-zz,Math.max(1,z*.09),Math.max(1,z*.09))}
+    else if(q.k==='shadow'){glowDot(ctx,p.x,p.y-zz,Math.max(2,z*.26),[160,90,255],a)}
+    else if(q.k==='magic'){glowDot(ctx,p.x,p.y-zz,Math.max(2,z*.24),[140,255,170],a)}
     else if(q.k==='chunk'){const sz=Math.max(1.2,z*q.sz);ctx.globalAlpha=Math.min(1,a*3);ctx.save();ctx.translate(p.x,p.y-zz);ctx.rotate(q.r);ctx.fillStyle=q.c||'#6a5a4a';ctx.fillRect(-sz/2,-sz/2,sz,sz*.8);ctx.restore();ctx.globalAlpha=1}
     else if(q.k==='cloud'){ctx.fillStyle=`rgba(178,162,136,${a*.5})`;ctx.beginPath();ctx.arc(p.x,p.y-zz,q.s*z,0,7);ctx.fill()}
     else if(q.k==='steam'){ctx.fillStyle=`rgba(236,242,248,${a*.65})`;ctx.beginPath();ctx.arc(p.x,p.y-zz,q.s*z,0,7);ctx.fill()}
@@ -3784,6 +3791,71 @@ function drawSpellFx(ctx,z,vis,time){const now=performance.now();soundTick();
         const g=ctx.createRadialGradient(q.x,q.y,0,q.x,q.y,z*2);g.addColorStop(0,`rgba(${f.k==='stitchfx'?'170,90,255':'230,220,200'},${.4*(1-age/L)})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(q.x-z*2,q.y-z*2,z*4,z*4);break}}}}
 {const _dv=drawV21;drawV21=function(ctx,z,vis,time){_dv(ctx,z,vis,time);drawSpellFx(ctx,z,vis,time)}}
 window.__au={play:(k,v)=>{AU.lastK[k]=0;auPlay(k,cam.x,cam.y,v||1)},theme:t=>{AU.theme=t},get AU(){return AU},init:()=>auInit()};
+
+/* ================= 2.6: светящиеся эффекты, понятные битвы, атлас ================= */
+const GLOW=new Map();
+function glowSpr(r,g,b){const k=r+','+g+','+b;let s=GLOW.get(k);if(s)return s;s=mk(32,32,x=>{const gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,`rgba(255,255,255,1)`);gr.addColorStop(.25,`rgba(${r},${g},${b},.95)`);gr.addColorStop(.6,`rgba(${r},${g},${b},.35)`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=gr;x.fillRect(0,0,32,32)});GLOW.set(k,s);return s}
+function glowDot(ctx,x,y,rad,c,a){if(a<=.02)return;ctx.globalAlpha=Math.min(1,a);ctx.globalCompositeOperation='lighter';ctx.drawImage(glowSpr(c[0],c[1],c[2]),x-rad,y-rad,rad*2,rad*2);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+
+/* ---------- кто с кем дерётся ---------- */
+function drawTeams(ctx,z,vis,time){if(z<4)return;const cells=new Map();
+  for(const u of units){if(u.dead||u.hid||u.aboard||!u.king)continue;const t=u.tgt;if(!t||t.dead||(!t.race&&t.sp!=='mon'))continue;if(!vis(u.x,u.y))continue;
+    const p=w2s(u.x,u.y),col=u.king.col;ctx.strokeStyle=col;ctx.globalAlpha=.9;ctx.lineWidth=Math.max(1.5,z*.09);ctx.beginPath();ctx.ellipse(p.x,p.y+z*.05,z*.42,z*.16,0,0,7);ctx.stroke();ctx.globalAlpha=.22;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;
+    if(z<9){const key=(u.x>>3)*1000+(u.y>>3);let c=cells.get(key);if(!c){c={n:0,x:0,y:0,ks:new Map()};cells.set(key,c)}c.n++;c.x+=u.x;c.y+=u.y;c.ks.set(u.king.id,(c.ks.get(u.king.id)||0)+1)}}
+  for(const c of cells.values()){if(c.n<6||c.ks.size<2)continue;const ks=[...c.ks.entries()].sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>kings.find(k=>k.id===e[0])).filter(Boolean);if(ks.length<2)continue;
+    const p=w2s(c.x/c.n,c.y/c.n-2.2),s=Math.max(10,Math.min(18,z*1.6));ctx.fillStyle='rgba(10,14,12,.8)';ctx.beginPath();ctx.roundRect(p.x-s*2.1,p.y-s*.75,s*4.2,s*1.5,s*.75);ctx.fill();
+    ctx.fillStyle=ks[0].col;ctx.fillRect(p.x-s*1.75,p.y-s*.45,s*1.1,s*.9);ctx.fillStyle=ks[1].col;ctx.fillRect(p.x+s*.65,p.y-s*.45,s*1.1,s*.9);ctx.font=`${s}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⚔️',p.x,p.y+1);ctx.textBaseline='alphabetic'}}
+
+/* ---------- атлас ---------- */
+const ATL_T=[['races','Расы'],['war','Воины'],['magic','Маги'],['undead','Нежить'],['mon','Чудовища'],['animals','Животные'],['build','Здания'],['trans','Транспорт'],['nature','Стихии'],['gods','Силы богов'],['res','Ресурсы']];
+const RACE_INFO={human:['Люди','Живут недолго, но быстро растут числом и изобретают. Селятся где угодно. Единственные дойдут до атома и космоса. Дружат с эльфами и учились у них магии.'],
+ elf:['Эльфы','Живут сотни лет и селятся в лесах. Магия у них с рождения, но магом рождается лишь часть. Их свет лечит мёртвую землю и сильнее всего бьёт по нежити. Когда тьма повержена, могут уплыть за край мира.'],
+ dwarf:['Гномы','Живут в горах и холмах. Магов нет, зато хитрые машины: катапульты, баллисты, паровые бурильщики, механические стражи. Если враг слишком силён — уходят в подземные чертоги.'],
+ orc:['Орки','Воюют со всеми, даже между собой. Перед постройкой выжигают поле и живут на пепелище; огонь их не берёт. Среди них рождаются великаны и тёмные шаманы.'],
+ undead:['Нежить','Встаёт из смертей мира на дальнем краю. Копит силы и идёт большой волной; если разбита — отступает и копит снова. Радиация её не берёт. Земля под ней мертвеет.'],
+ alien:['Пришельцы','Живут в серебристом тумане вдали от всех и убивают любопытных свидетелей. Раз в сто с лишним лет могут ударить с неба Звёздным копьём.']};
+const MAGE_INFO=[['firemage','elf','Огненный маг','Бросает огненные шары. В мирное время тушит пожары водой, чинит дома и лечит раненых.'],['stormmage','elf','Маг бури','Бьёт молниями по цепочке врагов. Тоже лечит, чинит и тушит.'],['lightmage','elf','Маг света','Свет вдвое сильнее бьёт по нежити. Может заглушить Колыбельную и вернуть к жизни павшего героя.'],
+ ['shaman','orc','Тёмный шаман','Зелёно-фиолетовая магия: проклинает врагов, поднимает ярость у своих, лечит раненых орков. Иногда слышит шёпот Владыки и уходит к мёртвым.'],['wail','undead','Плакальщик','Очень редко поёт Колыбельную: встают все павшие вокруг — свои и чужие.'],['archi','undead','Костяной зодчий','Собирает кости павших и строит костяного великана, когда нежить слабеет.'],['stitch','undead','Сшиватель','Сплетает пятерых скелетов в одно огромное чудовище.'],['necro','undead','Некромант','Тёмный колдун нежити, бьёт сгустками тьмы.']];
+const NATURE_INFO=[['☔','Дождь','Поливает поля, тушит пожары.'],['⛈️','Гроза','Молнии изредка бьют в землю и поджигают траву.'],['🏜️','Засуха','Урожай падает, в городах может начаться голод.'],['❄️','Метель','Только если включены времена года: холод и снег.'],['🌪️','Смерч','Идёт по земле, разбрасывает людей и зверей.'],['🌍','Землетрясение','Рушит часть зданий у городов.'],['🌋','Вулкан','Просыпается в горах вдали от городов, льёт лаву.'],['🌊','Разлив реки','Затапливает низины, жители выбираются на сушу.'],['🦗','Саранча','Съедает урожай с полей.'],['🔥','Лесной пожар','Вспыхивает в лесу и может дойти до города.'],['🦠','Эпидемия','Болезнь передаётся от жителя к жителю. Больницы помогают.'],['☄️','Метеорит','Очень редко падает в глуши.'],['☢️','Радиация','После атомной бомбы: всех, кроме нежити, медленно убивает 100 лет.'],['🌑','Затмение','Редчайшее событие: год ночи, мёртвые сильнее.']];
+const RES_INFO=[['🪵','Дерево','Рубят в лесу. Нужно на дома и корабли.'],['🪨','Камень','Добывают в горах. Стены, храмы, ратуши.'],['🍞','Еда','Поля, охота, рыбалка. Без неё голод.'],[ '🟨','Золото','Рудники в горах. Торговля, чудеса, налоги.'],['⬛','Железо','Оружие и машины. Без него не будет железного века.'],['🟫','Уголь','Топливо для заводов, поездов и пароходов.'],['🟩','Уран','Светится зелёным. Нужен людям для атомной бомбы — за него воюют.']];
+function atlasPic(cv,draw){const x=cv.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,cv.width,cv.height);try{draw(x,cv.width,cv.height)}catch(e){x.font='34px sans-serif';x.textAlign='center';x.fillText('❔',cv.width/2,cv.height/2+12)}}
+const emo=e=>(x,w,h)=>{x.font=`${h*.6}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(e,w/2,h/2+2)};
+const spr=(race,col,sc=1)=>(x,w,h)=>{const s=unitSprite(race,col,0);const k=Math.floor(h/16*.85*sc);x.drawImage(s,w/2-7*k,h-4-16*k,14*k,16*k)};
+function atlasEntries(cat){const L=[];const add=(n,d,draw,tag)=>L.push({n,d,draw,tag});
+  if(cat==='races')for(const r of['human','elf','dwarf','orc','undead','alien'])add(RACE_INFO[r][0],RACE_INFO[r][1],spr(r,r==='undead'?'#3a3d4a':'#3f6fd0'));
+  if(cat==='war'){const seen=new Set();for(const[k,w]of Object.entries(WEAP)){if(w.mage||seen.has(w.name)||UMAGE[k])continue;seen.add(w.name);
+      const d=(w.veh?'Машина. ':'')+(w.fly?'Летает. ':'')+(w.range>1.5?`Бьёт издалека (до ${w.range} клеток)`:'Ближний бой')+`, урон ${w.dmg[0]}–${w.dmg[1]}`+(w.splash?', по площади':'')+'.';
+      add(w.name,d,w.veh?((x,ww,hh_)=>{const u={weapon:k,dir:1,king:{col:'#3f6fd0'},cd:0,id:1,mv:0,x:0,y:0,hp:1,mhp:1};try{drawVehAt(x,u,ww,hh_)}catch(e){emo('⚙️')(x,ww,hh_)}}):((x,ww,hh_)=>{const kk=Math.floor(hh_/16*.8),X=ww/2,Y=hh_-4-1.5*kk;const race=['bonebow','scythe'].includes(k)?'undead':['claw','raygun','laser','probe'].includes(k)?'alien':'human';const sp=unitSprite(race,race==='undead'?'#3a3d4a':'#3f6fd0',0);x.drawImage(sp,X-7*kk,Y-14.5*kk,14*kk,16*kk);const sv=ctx;ctx=x;try{drawWeapon({weapon:k,swing:0,veh:0},X,Y,kk,1)}catch(e){}finally{ctx=sv}}))}}
+  if(cat==='magic')for(const[k,r,n,d]of MAGE_INFO)add(n,d,(x,w,h)=>{const g=x.createRadialGradient(w/2,h*.55,0,w/2,h*.55,w*.45);g.addColorStop(0,(WEAP[k]&&WEAP[k].mage||'#fff')+'99');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,w,h);spr(r,r==='undead'?(UKIND.skel?'#5a3a7a':'#555'):r==='orc'?'#6a2aa0':'#e8f2e0')(x,w,h)});
+  if(cat==='undead')for(const[k,q]of Object.entries(UKIND))add(q.n,`Здоровье ×${q.hp}, сила ×${q.str}, скорость ×${q.spd}.`+(k==='lich'?' Павший мудрец.':k==='dk'?' Павший воин.':k==='colossus'?' Собран Костяным зодчим.':k==='woven'?' Сплетён из пяти скелетов, бьёт всех вокруг.':''),spr('undead',q.col,Math.min(1.25,.75+q.sc*.2)));
+  if(cat==='mon')for(const[k,m]of Object.entries(MON))add(m.n,`Здоровье ${m.hp}, урон ${m.dmg[0]}–${m.dmg[1]}.`+(k==='dragon'?' Живёт в горах, летает, жжёт города огнём. Герой, убивший его, становится Драконоборцем.':k==='troll'?' Бродит в холмах, ломает дома.':' Прячется в песках пустынь.'),(x,w,h)=>{const mm={t:k,x:0,y:0,dir:1,mode:'rest',hp:1,mhp:1,id:1};monAt(x,mm,w,h)});
+  if(cat==='animals')for(const[k,s]of Object.entries(SPECIES))add(s.name||k,(s.pred?'Хищник. ':s.prey?'Добыча для охотников. ':'')+(s.tame?'Можно приручить. ':'')+(s.big?'Крупный. ':''),(x,w,h)=>{const a=animalSprite(k,0);const kk=Math.floor(Math.min(w/a.width,h/a.height)*.8);x.drawImage(a,(w-a.width*kk)/2,h-4-a.height*kk,a.width*kk,a.height*kk)});
+  if(cat==='build'){const BL=[['hall','Ратуша','Сердце города. Растёт вместе с ним; у самых больших — великие ратуши с башнями.'],['house','Дом','Здесь живут жители.'],['farm','Поле','Кормит город.'],['mill','Мельница','Больше еды.'],['smith','Кузница','Оружие и броня.'],['school','Школа','Дети учатся, город быстрее открывает знания.'],['temple','Храм','Вера и радость.'],['market','Рынок','Торговля и золото.'],['tavern','Таверна','Жители отдыхают, радость растёт.'],['hospital','Больница','Лечит раненых и больных.'],['barracks','Казармы','Воины сильнее.'],['tower','Башня','Охраняет стены.'],['library','Библиотека','Знания.'],['theater','Театр','Культура и радость.'],['factory','Завод','Промышленность.']];
+    for(const[t,n,d]of BL)add(n,d,t==='farm'?emo('🌾'):(x,w,h)=>{const c={race:'human',level:3,king:{era:2,col:'#3f6fd0'},buildings:[],vpop:0,pop:60};const b={type:t,x:0,y:0,v:.3,hp:1,mhp:1};const s=buildingSprite(b,c);const k=Math.min(w/s.width,h/s.height)*.9;x.imageSmoothingEnabled=false;x.drawImage(s,(w-s.width*k)/2,h-s.height*k,s.width*k,s.height*k)})}
+  if(cat==='trans')for(const[k,n]of Object.entries(VEHN))add(n[0].toUpperCase()+n.slice(1),k==='car'||k==='bus'||k==='truck'?'У людей в поздние эпохи.':k==='deer'?'Эльфы ездят на оленях.':k==='wolf'?'Орки ездят на волках.':k==='minecart'||k==='steam'?'Гномьи повозки.':k==='hover'?'Транспорт пришельцев.':k==='bonecart'?'Колесница нежити.':'Ездит по дорогам между городами.',(x,w,h)=>{x.save();drawRide(x,w/2,h*.8,h*.75,k,'#3f6fd0',1,0);x.restore()});
+  if(cat==='trans'){add('Караван','Возит товары между союзниками. Разбойники могут его ограбить.',(x,w,h)=>drawRide(x,w/2,h*.8,h*.7,'camel','#c0392b',1,0));add('Самолёт','Летает между большими городами людей в атомную эпоху.',emo('✈️'));add('Поезд','Ходит по железным дорогам.',emo('🚂'));add('Корабли','Плавают по морю, воюют и возят переселенцев.',emo('⛵'))}
+  if(cat==='nature')for(const[e,n,d]of NATURE_INFO)add(n,d,emo(e));
+  if(cat==='gods')for(const t of TOOLS){if(!t.name||t.tab==='race'||t.tab==='animal'||t.tab==='res')continue;add(t.name,t.hint||'',(x,w,h)=>{const c=document.createElement('canvas');c.width=48;c.height=48;iconDraw(c,t.icon||t.id);x.drawImage(c,(w-48*1.2)/2,(h-48*1.2)/2,48*1.2,48*1.2)})}
+  if(cat==='res')for(const[e,n,d]of RES_INFO)add(n,d,emo(e));
+  return L}
+function monAt(x,m,w,h){const sv={x:cam.x,y:cam.y,z:cam.z};const z=h/(m.t==='dragon'?5.5:4.2);cam.z=z;cam.x=0;cam.y=0;const p=s2w(w/2,h*.82);m.x=p.x;m.y=p.y;try{drawMonster(x,m,z,0)}finally{cam.x=sv.x;cam.y=sv.y;cam.z=sv.z}}
+function drawVehAt(x,u,w,h){const sv=ctx;ctx=x;try{drawVehicle(u,w/2,h*.85,h/22,0)}finally{ctx=sv}}
+let atlCat='races';
+function openAtlas(cat){if(cat)atlCat=cat;$('#atlas').classList.add('on');atlRender()}
+function atlRender(){$('#atlTabs').innerHTML=ATL_T.map(([k,n])=>`<button data-c="${k}" class="${k===atlCat?'on':''}">${n}</button>`).join('');$$('#atlTabs button').forEach(b=>b.onclick=()=>{atlCat=b.dataset.c;atlRender()});
+  const L=atlasEntries(atlCat);$('#atlList').innerHTML=L.map((e,i)=>`<div class="atc"><canvas width="96" height="96" data-i="${i}"></canvas><div><b>${e.n}</b><small>${e.d}</small></div></div>`).join('');
+  $$('#atlList canvas').forEach(c=>atlasPic(c,L[+c.dataset.i].draw))}
+{const st=document.createElement('style');st.textContent=`#atlas{position:fixed;inset:0;z-index:70;background:#000b;display:none;align-items:center;justify-content:center}#atlas.on{display:flex}
+#atlas .aw{background:var(--panel);border:2px solid var(--line);border-radius:18px;width:min(860px,96vw);height:min(92vh,900px);display:flex;flex-direction:column;padding:14px 14px 10px}
+#atlas .ah{flex:none;display:flex;justify-content:space-between;align-items:center}#atlas h2{color:var(--gold);font-size:26px}#atlX{width:38px;height:38px;border-radius:12px;background:var(--panel2);font-size:18px}
+#atlTabs{flex:none;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:10px 0 8px;scrollbar-width:none}#atlTabs::-webkit-scrollbar{display:none}#atlTabs button{flex:none;white-space:nowrap;line-height:1.25;padding:8px 12px;border-radius:10px;background:var(--panel2);font-weight:800;color:var(--mute)}#atlTabs button.on{color:#1b1405;background:var(--gold)}
+#atlList{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:8px;align-content:start}
+.atc{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--panel2)}.atc canvas{flex:none;width:72px;height:72px;border-radius:12px;background:radial-gradient(#2c3a2c,#141c16);image-rendering:pixelated}.atc b{display:block;font-size:15.5px;color:#ffe08a}.atc small{color:var(--mute);font-size:13px;line-height:1.35}`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='atlas';d.innerHTML=`<div class="aw"><div class="ah"><h2>Атлас мира</h2><button id="atlX">✕</button></div><div id="atlTabs"></div><div id="atlList"></div></div>`;document.body.appendChild(d);
+  d.onclick=e=>{if(e.target===d)d.classList.remove('on')};$('#atlX').onclick=()=>d.classList.remove('on');
+  const ab=$('#achBtn');if(ab){const b=document.createElement('button');b.className='mbtn alt';b.id='atlBtn';b.textContent='Атлас';ab.after(b);b.onclick=()=>openAtlas()}
+  const dr=$('#drawer [data-d="ach"]');if(dr){const b=document.createElement('button');b.className='di';b.textContent='📖 Атлас';dr.after(b);b.onclick=()=>{$('#drawer').classList.remove('on');openAtlas()}}
+  const pm=$('#pause .mbtns');if(pm){const r=$('#resume');const b1=document.createElement('button');b1.className='mbtn alt';b1.textContent='Атлас';b1.onclick=()=>openAtlas();const b2=document.createElement('button');b2.className='mbtn alt';b2.textContent='Достижения';b2.onclick=()=>openAch();r.after(b1,b2)}}
 
 /* ================= v2.0: сохранения мира ================= */
 const SAVE_SLOTS=['auto','s1','s2','s3'];
