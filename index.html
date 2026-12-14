@@ -79,6 +79,27 @@ body.noui #showUi{display:block}
 /* фильтр летописи */
 .lf{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 8px}.lf button{padding:5px 10px;border-radius:10px;font-size:12.5px;font-weight:800;background:rgba(255,236,180,.06);border:1px solid rgba(240,194,75,.25)}.lf button.on{background:var(--goldfill);color:#2a1a04}
 .gr{width:100%;height:150px;display:block;margin:4px 0 10px;border-radius:12px;background:rgba(0,0,0,.25)}
+/* 3.0: главное меню на невысоких экранах (ноутбук, окно Claude, телефон боком) — без обрезки, с прокруткой */
+#menu{justify-content:flex-start!important;overflow-y:auto;overscroll-behavior:contain}
+#menu h1{margin-top:auto!important}
+#menu .mbtns{margin-bottom:auto!important}
+@media (max-height:780px){
+ #menu{gap:14px!important;padding:14px 20px 16px!important}
+ #menu h1{font-size:clamp(38px,min(8vw,10vh),76px)!important;margin-bottom:0!important;line-height:1.05}
+ #menu p.sub{margin:-6px 0 0!important;font-size:15px!important}
+ #menu .mbtns{gap:8px!important;margin-bottom:0!important}
+ #menu .mbtn{padding:9px 18px!important;font-size:17px!important}
+ #menu .ver{position:static!important;margin:0 0 auto!important;flex-shrink:0}
+}
+@media (max-height:560px){
+ #menu .mbtns{display:grid!important;grid-template-columns:1fr 1fr;width:min(600px,94vw)!important}
+ #menu .mbtn:first-child{grid-column:1/-1}
+ #menu p.sub{display:none}
+}
+/* 3.0: кнопка «Создать мир» всегда видна внизу окна выбора мира (на компьютере) */
+@media(min-width:701px){
+ #mapsel .acts{position:sticky;bottom:0;z-index:3;margin:12px -22px -22px!important;padding:14px 22px 18px;background:linear-gradient(rgba(20,26,22,0),#141a16 16px);border-radius:0 0 20px 20px}
+}
 </style>
 </head>
 <body>
@@ -332,6 +353,10 @@ const SHD_GET=()=>{if(_shd)return _shd;_shd=document.createElement('canvas');_sh
 let chDirty=true,chW=0,chWt=[],chU=[];
 function buildChunks(){chDirty=false;chW=Math.ceil(W/16);const ch=Math.ceil(H/16);chWt=new Array(chW*ch);chU=new Array(chW*ch);
   for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0,t=G.t[i],c=(y>>4)*chW+(x>>4);if((t<=1||t===T.RIVER)&&hh(x,y)<.55)(chWt[c]||(chWt[c]=[])).push(i);if(ore[i]===4&&isLand(t))(chU[c]||(chU[c]=[])).push(i)}}
+
+/* мягкое свечение (без белого ядра) — один спрайт на цвет вместо градиента на каждый огонёк */
+const SOFT=new Map();
+function softSpr(col){let s=SOFT.get(col);if(s)return s;s=document.createElement('canvas');s.width=s.height=32;const x=s.getContext('2d');const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,`rgba(${col},1)`);g.addColorStop(1,`rgba(${col},0)`);x.fillStyle=g;x.fillRect(0,0,32,32);SOFT.set(col,s);return s}
 
 /* ================= utils ================= */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1475,7 +1500,7 @@ function brain(u,c,spd){
     if(Math.hypot(u.x-c.x,u.y-c.y-1)<1.6){u.mv=0;u.hp=Math.min(u.mhp,u.hp+.35);if(S.fx&&(tick+u.id)%20===0)addPart(u.x,u.y-1,'heal');if(u.hp>=u.mhp*.8)u.hurtT=0}else{u.tx=c.x+rnd(-.6,.6);u.ty=c.y+1;go(u,spd*1.25)}return true}
   // тревога
   if(c.alarm&&c.alarmU&&!c.alarmU.dead){if(canFight(u)){u.tgt=c.alarmU;u.th=c.beast?'beast':'defend';return false}
-    if(u.age>=ADULT){u.th='hide';const ha=u.id*2.39996,hr=.8+(u.id%5)*Math.max(.3,c.R*.12),hx=c.x+Math.cos(ha)*hr,hy=c.y+.6+Math.sin(ha)*hr*.7;if(Math.hypot(u.x-hx,u.y-hy)>.6){u.tx=hx;u.ty=hy;go(u,spd*1.4)}else u.mv=0;return true}}
+    {u.th='hide';const ha=u.id*2.39996,hr=.8+(u.id%5)*Math.max(.3,c.R*.12),hx=c.x+Math.cos(ha)*hr,hy=c.y+.6+Math.sin(ha)*hr*.7;if(Math.hypot(u.x-hx,u.y-hy)>.6){u.tx=hx;u.ty=hy;go(u,spd*1.4)}else u.mv=0;return true}}
   // тушить пожар
   if(c.fireT&&u.age>=ADULT&&u.age<u.life*.85&&(u.ff||c.ffN<6)&&u.job!=='scout'&&u.job!=='guard'){if(!u.ff){c.ffN++;u.ff=c.fireT}const f=u.ff;
     if(f.b&&!(f.b.burn>0)&&!fire[f.i]||!f.b&&!fire[f.i]){u.ff=null;return false}u.th='fire';
@@ -1493,8 +1518,8 @@ function brain(u,c,spd){
   // общение и семья
   if(u.age>=ADULT&&(u.js===4||u.js===5)){
     if(u.chat&&u.chat.t>tick){const o=u.chat.o;if(o.dead){u.chat=null;return false}u.mv=0;u.dir=o.x>u.x?1:-1;u.th='chat';if(S.fx&&(tick+u.id)%45===0)addPart(u.x,u.y-1.2,'talk');return true}
-    if(!u.mate&&u.age<u.life*.6&&R()<.004){const o=near(u.x,u.y,5,e=>e.race===u.race&&e.city===c&&e!==u&&!e.mate&&e.sex!==u.sex&&e.age>=ADULT&&e.age<e.life*.6);if(o){u.mate=o;o.mate=u;bio(u,'создал семью с '+o.name);bio(o,'создал семью с '+u.name);if(S.fx){addPart(u.x,u.y-1.2,'heart');addPart(o.x,o.y-1.2,'heart')}}}
-    if(R()<.01){const o=u.mate&&!u.mate.dead&&Math.hypot(u.mate.x-u.x,u.mate.y-u.y)<8?u.mate:near(u.x,u.y,4,e=>e.race===u.race&&e.city===c&&e!==u&&e.age>=ADULT&&!e.tgt&&(e.js===4||e.js===5));
+    if(!u.mate&&!u.veh&&!u.robot&&u.age<u.life*.6&&R()<.004){const o=near(u.x,u.y,5,e=>e.race===u.race&&e.city===c&&e!==u&&!e.mate&&!e.veh&&!e.robot&&e.sex!==u.sex&&e.age>=ADULT&&e.age<e.life*.6);if(o){u.mate=o;o.mate=u;bio(u,(u.sex==='f'?'создала':'создал')+' семью с '+o.name);bio(o,(o.sex==='f'?'создала':'создал')+' семью с '+u.name);if(R()<.5)lifeWed(u,o,c);if(S.fx){addPart(u.x,u.y-1.2,'heart');addPart(o.x,o.y-1.2,'heart')}}}
+    if(R()<.01){const o=u.mate&&!u.mate.dead&&Math.hypot(u.mate.x-u.x,u.mate.y-u.y)<8?u.mate:near(u.x,u.y,4,e=>e.race===u.race&&e.city===c&&e!==u&&!e.veh&&!e.robot&&e.age>=ADULT&&!e.tgt&&(e.js===4||e.js===5));
       if(o){const t=tick+ri(40,90);u.chat={o,t};onChat(u,o);if(o.js===4||o.js===5)o.chat={o:u,t};u.tx=o.x+(u.x<o.x?-.6:.6);u.ty=o.y;u.js=4;return false}}}
   if(u.mate&&u.mate.dead)u.mate=null;
   return false}
@@ -2034,7 +2059,7 @@ function redrawSnow(){const a=snowCtx.createImageData(W,H);for(const i of snowLi
 
 const TH_IC={heal:'🌿',hurt:'➕',fire:'💧',repair:'🔨',dig:'⛏️',bridge:'🔨',gate:'⛏️',breach:'💥',think:'❔'};
 /* ================= particles ================= */
-function addPart(x,y,k,s=1){if(!S.fx&&k!=='levelup')return;if(parts.length>2600)return;
+function addPart(x,y,k,s=1){if(!S.fx&&k!=='levelup')return;if(parts.length>2600*Q.parts)return;if(Q.parts<1&&k!=='levelup'&&Math.random()>Q.parts)return;
   const p={x,y,z:0,vx:0,vy:0,vz:0,life:0,max:1,k,s};
   if(k==='smoke'){p.vx=rnd(-.15,.15)+.12;p.vz=rnd(.5,.9);p.max=rnd(2.5,4);p.s=s*rnd(.25,.45)}
   else if(k==='flame'){p.vx=rnd(-.1,.1);p.vz=rnd(.6,1.1);p.max=rnd(.35,.6);p.s=rnd(.12,.22)}
@@ -2783,10 +2808,10 @@ function drawNight(ctx,z,w,h,vis,time){const d=darkness()*(G&&WEV&&WEV.dark>year
   for(const c of cities){if(c.dead||!vis(c.x,c.y,c.R+4))continue;const modern=c.king&&c.king.era>=4;
     for(const b of c.buildings){if(b.type==='farm'||b.type==='pen'||b.type==='mine')continue;const[bw,bh]=bSize(b,c),p=w2s(b.x+.5,b.y+1),W_=bw*z,H_=bh*z;
       const n=b.type==='house'?(c.level>=4?4:2):b.type==='hall'?5:2;for(let k=0;k<n;k++){if(hh(b.x*7+k,b.y+Math.floor(time*.05+k))<.25)continue;const wx=p.x+(hh(b.x+k,b.y*3)-.5)*W_*.6,wy=p.y-H_*(.2+hh(k*5,b.x+b.y)*.6);
-        const col=c.race==='alien'?'95,243,255':c.race==='undead'?'123,255,154':modern?'255,240,200':'255,190,90';const r=Math.max(2,z*.22);const g=ctx.createRadialGradient(wx,wy,0,wx,wy,r*2.5);g.addColorStop(0,`rgba(${col},${.55*dk})`);g.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=g;ctx.fillRect(wx-r*2.5,wy-r*2.5,r*5,r*5)}}
-    if(modern&&z>=3){for(let k=0;k<6;k++){const a=k*1.047+c.id,rx=c.x+Math.cos(a)*c.R*.7,ry=c.y+Math.sin(a)*c.R*.5;const p=w2s(rx,ry),r=z*1.2;const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,`rgba(255,230,170,${.25*dk})`);g.addColorStop(1,'rgba(255,230,170,0)');ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,r*2,r*2)}}}
-  for(const u of units){if(u.dead||u.sleep||u.aboard||!vis(u.x,u.y))continue;if(!(u.job==='guard'||u.march||u.bandit||u.tgt&&!u.tgt.sp))continue;const p=w2s(u.x,u.y),r=Math.max(4,z*.9);const g=ctx.createRadialGradient(p.x,p.y-z*.5,0,p.x,p.y-z*.5,r);g.addColorStop(0,`rgba(255,170,70,${.5*dk})`);g.addColorStop(1,'rgba(255,170,70,0)');ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-z*.5-r,r*2,r*2)}
-  for(const i of activeFires){const x=i%W,y=(i/W)|0;if(!vis(x,y))continue;const p=w2s(x+.5,y+.5),r=z*2.2;const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,`rgba(255,130,40,${.4*dk})`);g.addColorStop(1,'rgba(255,130,40,0)');ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,r*2,r*2)}
+        const col=c.race==='alien'?'95,243,255':c.race==='undead'?'123,255,154':modern?'255,240,200':'255,190,90';const r=Math.max(2,z*.22);ctx.globalAlpha=Math.min(1,.55*dk);ctx.drawImage(softSpr(col),wx-r*2.5,wy-r*2.5,r*5,r*5)}}ctx.globalAlpha=1;
+    if(modern&&z>=3){for(let k=0;k<6;k++){const a=k*1.047+c.id,rx=c.x+Math.cos(a)*c.R*.7,ry=c.y+Math.sin(a)*c.R*.5;const p=w2s(rx,ry),r=z*1.2;ctx.globalAlpha=.25*dk;ctx.drawImage(softSpr('255,230,170'),p.x-r,p.y-r,r*2,r*2)}ctx.globalAlpha=1}}
+  for(const u of units){if(u.dead||u.sleep||u.aboard||!vis(u.x,u.y))continue;if(!(u.job==='guard'||u.march||u.bandit||u.tgt&&!u.tgt.sp))continue;const p=w2s(u.x,u.y),r=Math.max(4,z*.9);ctx.globalAlpha=.5*dk;ctx.drawImage(softSpr('255,170,70'),p.x-r,p.y-z*.5-r,r*2,r*2)}ctx.globalAlpha=1;
+  for(const i of activeFires){const x=i%W,y=(i/W)|0;if(!vis(x,y))continue;const p=w2s(x+.5,y+.5),r=z*2.2;ctx.globalAlpha=.4*dk;ctx.drawImage(softSpr('255,130,40'),p.x-r,p.y-r,r*2,r*2)}ctx.globalAlpha=1;
   ctx.globalCompositeOperation='source-over';
   // звёзды при отдалении
   if(z<5&&dk>.5){ctx.fillStyle=`rgba(255,255,255,${(dk-.5)*.6})`;for(let k=0;k<60;k++){const sx=hh(k,1)*w,sy=hh(1,k)*h;if(Math.sin(time*2+k)>.2)ctx.fillRect(sx,sy,1.5,1.5)}}}
@@ -3966,7 +3991,11 @@ requestAnimationFrame(menuFrame);
   const s=document.createElement('button');s.id='showUi';s.textContent='👁 Показать';document.body.appendChild(s);s.onclick=()=>document.body.classList.remove('noui');
   const dr=$('#drawer [data-d="ach"]');if(dr){const h=document.createElement('button');h.className='di';h.textContent='👁 Скрыть интерфейс';h.onclick=()=>{$('#drawer').classList.remove('on');document.body.classList.add('noui')};const p=document.createElement('button');p.className='di';p.textContent='📷 Снимок экрана';p.onclick=()=>{$('#drawer').classList.remove('on');snapshot()};dr.before(h,p)}
   const pm=$('#pause .mbtns');if(pm){const p=document.createElement('button');p.className='mbtn alt';p.textContent='Снимок экрана';p.onclick=()=>{$('#pause').style.display='none';snapshot()};pm.appendChild(p)}}
-function snapshot(){try{cv.toBlob(bl=>{if(!bl)return;const f=new File([bl],`Мир богов ${year} год.png`,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Мир богов'}).catch(()=>{})}else{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}toast('Снимок сохранён')},'image/png')}catch(e){toast('Не удалось сделать снимок')}}
+let DLNS=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DLNS=d}).catch(()=>{})}catch(e){}
+async function snapshot(){const bl=await new Promise(r=>{try{cv.toBlob(r,'image/png')}catch(e){r(null)}});if(!bl){toast('Не удалось сделать снимок');return}const name=`Мир богов ${year} год.png`;
+  if(DLNS){try{await DLNS.save({filename:name,data:bl});toast('Снимок сохранён')}catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('Подожди секунду и попробуй снова');return}toast('Здесь снимок сохранить нельзя — открой игру по ссылке на GitHub')}return}
+  if(isPhone()){try{const f=new File([bl],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Мир богов'});return}}catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Снимок сохранён')}
 
 /* ---------- мини-карта ---------- */
 const MM={el:null,cv:null,t:0};
@@ -3974,7 +4003,7 @@ const MM={el:null,cv:null,t:0};
   if(isPhone())d.classList.add('min');
   d.querySelector('.mmt').onclick=e=>{e.stopPropagation();d.classList.add('min');d.textContent='🗺';};
   d.addEventListener('click',e=>{if(d.classList.contains('min')){d.classList.remove('min');d.innerHTML='<canvas width="340" height="224"></canvas><span class="mmt">–</span>';MM.cv=d.querySelector('canvas');d.querySelector('.mmt').onclick=ev=>{ev.stopPropagation();d.classList.add('min');d.textContent='🗺'};MM.t=0;return}
-    const r=MM.cv.getBoundingClientRect();cam.x=(e.clientX-r.left)/r.width*W;cam.y=(e.clientY-r.top)/r.height*H;if(typeof CINE!=='undefined')CINE.hold=performance.now()+15000;clampCam()});
+    const r=MM.cv.getBoundingClientRect();INR.vx=INR.vy=0;cam.x=(e.clientX-r.left)/r.width*W;cam.y=(e.clientY-r.top)/r.height*H;if(typeof CINE!=='undefined')CINE.hold=performance.now()+15000;clampCam()});
   if(isPhone()){d.textContent='🗺'}}
 function minimapFrame(){if(!G||!MM.cv||MM.el.classList.contains('min'))return;const now=performance.now();const bh=$('.bottom');if(bh)MM.el.style.setProperty('--bh',(bh.classList.contains('hid')?10:bh.offsetHeight)+'px');
   const x=MM.cv.getContext('2d'),w=MM.cv.width,h=MM.cv.height;if(now-MM.t>700){MM.t=now;x.imageSmoothingEnabled=true;x.drawImage(tex,0,0,w,h);if(S.borders&&typeof terrCv!=='undefined'){x.globalAlpha=.85;x.drawImage(terrCv,0,0,w,h);x.globalAlpha=1}
@@ -4012,6 +4041,96 @@ let selAutoW=1,selDis=1,selAggr=1,selApoc=0;
 
 {const _ny2=natureYear;natureYear=function(){_ny2();if(G&&G.apoc&&year>30){if(typeof DARK==='number')DARK+=4}}}
 {const _dv=drawV21;drawV21=function(ctx,z,vis,time){_dv(ctx,z,vis,time);try{minimapFrame()}catch(e){}}}
+/* ---------- инерция камеры после перетаскивания ---------- */
+const INR={lx:0,ly:0,vx:0,vy:0,drag:false,lt:0};
+function inertiaFrame(){const now=performance.now(),dt=Math.min(.05,(now-(INR.lt||now))/1000)||.016;INR.lt=now;
+  if(ptrs.size===1){if(INR.blk){INR.vx=INR.vy=0}else if(INR.drag&&dt>0){const vx=(cam.x-INR.lx)/dt,vy=(cam.y-INR.ly)/dt;INR.vx=INR.vx*.6+vx*.4;INR.vy=INR.vy*.6+vy*.4}INR.drag=true}
+  else if(ptrs.size===0){if(INR.blk){INR.blk=false;INR.drag=false;INR.vx=INR.vy=0}if(INR.drag){INR.drag=false;if(Math.hypot(INR.vx,INR.vy)*cam.z<60){INR.vx=INR.vy=0}}
+    if(INR.vx||INR.vy){cam.x+=INR.vx*dt;cam.y+=INR.vy*dt;const kd=Math.pow(.9,dt*60);INR.vx*=kd;INR.vy*=kd;if(Math.hypot(INR.vx,INR.vy)*cam.z<8)INR.vx=INR.vy=0;clampCam()}}
+  else{INR.drag=false;INR.blk=true;INR.vx=INR.vy=0}
+  INR.lx=cam.x;INR.ly=cam.y}
+{const _dv=drawV21;drawV21=function(ctx,z,vis,time){_dv(ctx,z,vis,time);try{inertiaFrame()}catch(e){}}}
+
+/* ================= 3.0: жизнь горожан и походы армий ================= */
+const TH30={wedding:'идёт на свадьбу',guest:'гость на свадьбе',funeral:'провожает в последний путь',fest:'празднует на площади',play:'играет с друзьями',camp:'стоит лагерем у вражеских стен',retreat:'отступает домой',banner:'несёт знамя войска'};
+{const _th=thought;thought=function(u){if(u.th&&TH30[u.th]&&u.thT>tick)return TH30[u.th]+(u.th==='funeral'&&u.fun&&u.fun.n?' '+u.fun.n:'');return _th(u)}}
+
+/* ---------- свадьба ---------- */
+function lifeWed(a,b,c){if(c.race==='undead')return;const t=c.buildings.find(x=>x.type==='temple')||c.buildings.find(x=>x.type==='hall');if(!t)return;const spot={x:t.x+.5,y:t.y+1.25,t:tick+240};a.wed=spot;b.wed=spot;
+  let g=0;for(const u of units){if(g>=4)break;if(u.city===c&&!u.dead&&u!==a&&u!==b&&u.age>=ADULT&&!u.veh&&!u.robot&&!u.tgt&&!u.march&&u.job!=='guard'&&Math.hypot(u.x-a.x,u.y-a.y)<10&&R()<.5){u.wed={x:spot.x+rnd(-1.2,1.2),y:spot.y+rnd(.3,1),t:spot.t,guest:1};g++}}
+  if((!c.wedLog||year-c.wedLog>25)&&(!WEV.wedG||year-WEV.wedG>6)){c.wedLog=year;WEV.wedG=year;logEv(`В городе ${c.name} свадьба: ${a.name} и ${b.name}`,'peace',c.x,c.y)}}
+/* ---------- похороны ---------- */
+function lifeFuneral(d,c){if(!c||c.dead||!c.cem)return;const spot={x:c.cem.x+.5,y:c.cem.y+.8,t:tick+220,n:d.name};let g=0;
+  const close=[d.mate,d.friend].filter(x=>x&&!x.dead&&x.city===c);for(const u of close){u.fun={...spot,x:spot.x+rnd(-.8,.8)};g++}
+  for(const u of units){if(g>=4)break;if(u.city===c&&!u.dead&&u.age>=ADULT&&!u.veh&&!u.robot&&!u.tgt&&!u.march&&!u.fun&&Math.hypot(u.x-d.x,u.y-d.y)<8&&R()<.4){u.fun={...spot,x:spot.x+rnd(-1,1),y:spot.y+rnd(-.3,.6)};g++}}}
+{const _k=kill;kill=function(u,by,cause){const wasAlive=!u.dead,c=u.city;_k(u,by,cause);if(wasAlive&&u.dead&&u.race&&u.race!=='undead'&&cause==='old'&&c&&R()<.6)lifeFuneral(u,c)}}
+/* ---------- праздник ---------- */
+function festival(c,why){if(!c||c.dead||c.race==='undead'||(c.festY&&year-c.festY<12))return;c.festY=year;const h=c.buildings.find(b=>b.type==='hall');if(!h)return;c.fest={x:h.x+.5,y:h.y+1.6,t:tick+260,fw:c.king&&c.king.era>=3};
+  let g=0;for(const u of units){if(g>=40)break;if(u.city===c&&!u.dead&&!u.tgt&&!u.march&&!u.veh&&!u.robot&&R()<.55){u.festT=c.fest.t;g++}}
+  logEv(`В городе ${c.name} праздник: ${why}`,'peace',c.x,c.y);try{auPlay('chime',c.x,c.y,.8)}catch(e){}}
+{const _lu=levelUp;levelUp=function(c,nx){const l0=c.level;_lu(c,nx);if(c.level>l0&&c.level>=3&&R()<.7)festival(c,'город вырос')}}
+{const _mp=makePeace;makePeace=function(a,b,P){const w=(P&&P.warY)||0;_mp(a,b,P);for(const k of[a,b])if(k&&!k.dead&&k.capital&&R()<.5)festival(k.capital,'война окончена')}}
+
+/* ---------- шаги горожан ---------- */
+{const _js=jobStep;jobStep=function(u,c,spd){
+  if(u.th==='school'&&u.job!=='child'){u.th=null;u.thT=0}
+  const W_=u.wed;if(W_){if(tick>W_.t||c.alarm){u.wed=null}else{u.tx=W_.x;u.ty=W_.y;const near_=Math.hypot(u.x-W_.x,u.y-W_.y)<.8;if(!near_)go(u,spd*.8);else{u.mv=0;if(S.fx&&(tick+u.id)%40===0)addPart(u.x,u.y-1.2,'heart')}u.th=W_.guest?'guest':'wedding';u.thT=tick+10;return}}
+  const F_=u.fun;if(F_){if(tick>F_.t||c.alarm){u.fun=null}else{u.tx=F_.x;u.ty=F_.y;if(Math.hypot(u.x-F_.x,u.y-F_.y)>.7)go(u,spd*.55);else u.mv=0;u.th='funeral';u.thT=tick+10;return}}
+  if(u.festT&&c.fest){if(tick>u.festT||c.alarm){u.festT=0}else{const f=c.fest;if(Math.hypot(u.x-f.x,u.y-f.y)>2.6){u.tx=f.x+rnd(-2,2);u.ty=f.y+rnd(-1,1.5);go(u,spd)}else{u.mv=(tick+u.id)%30<15?1:0;if((tick+u.id)%60===0){u.tx=f.x+rnd(-2.2,2.2);u.ty=f.y+rnd(-1,1.6)}if(u.mv)go(u,spd*.5)}u.th='fest';u.thT=tick+10;return}}
+  if(u.job==='child'&&u.js===4&&!u.play&&(tick+u.id)%90===0&&R()<.35){const o=near(u.x,u.y,6,e=>e.race===u.race&&e.city===c&&e.job==='child'&&e!==u);if(o){u.play=o;u.playT=tick+120}}
+  if(u.play){if(u.play.dead||tick>u.playT||c.alarm){u.play=null}else{u.tx=u.play.x+rnd(-.4,.4);u.ty=u.play.y+rnd(-.4,.4);go(u,spd*1.15);u.th='play';u.thT=tick+10;return}}
+  _js(u,c,spd)}}
+
+
+/* ---------- походы армий: знаменосец, лагерь, штурм, отступление ---------- */
+let CAMPS=new Map();
+function campTick(){if(tick%10)return;const groups=new Map();
+  for(const u of units){if(u.dead||!u.march||!u.king||u.race==='undead'||u.king.invader||u.hid)continue;const m=u.march;if(m.dead)continue;const key=u.king.id+'>'+m.id;let g=groups.get(key);if(!g){g={k:u.king,c:m,us:[],sx:0,sy:0};groups.set(key,g)}g.us.push(u);g.sx+=u.x;g.sy+=u.y}
+  for(const[key,g]of groups){let C=CAMPS.get(key);const n=g.us.length,cx=g.sx/n,cy=g.sy/n;if(n<6){if(C)CAMPS.delete(key);continue}
+    if(!C){C={k:g.k,c:g.c,n0:n,ph:'march',x:cx,y:cy,t0:tick,lead:null};CAMPS.set(key,C)}C.n0=Math.max(C.n0,n);C.n=n;
+    if(!C.lead||C.lead.dead||!C.lead.march){C.lead=g.us.slice().sort((a,b)=>(b.hero?100:0)+b.str-((a.hero?100:0)+a.str))[0]}
+    const dc=Math.hypot(cx-g.c.x,cy-g.c.y);
+    if(C.ph==='march'){C.x=cx;C.y=cy;if(dc<g.c.R+10){C.ph='camp';C.t0=tick;const a=Math.atan2(cy-g.c.y,cx-g.c.x);C.x=g.c.x+Math.cos(a)*(g.c.R+7);C.y=g.c.y+Math.sin(a)*(g.c.R+7);
+        if(!isLand(G.t[Math.floor(C.y)*W+Math.floor(C.x)])){C.x=cx;C.y=cy}if(!g.c.campLog||year-g.c.campLog>4){g.c.campLog=year;logEv(`Войско «${g.k.name}» разбило лагерь у стен города ${g.c.name} и готовится к штурму`,'war',C.x,C.y)}}}
+    else if(C.ph==='camp'){let at=0;for(const u of g.us)if(Math.hypot(u.x-C.x,u.y-C.y)<4)at++;if(at>=n*.75||tick-C.t0>160){C.ph='assault';C.ta=tick}}
+    else if(C.ph==='assault'){let def=0;for(const u of units)if(u.city===g.c&&!u.dead&&u.age>=ADULT&&!u.hid)def++;
+      if(n<C.n0*.35&&def>n*1.4){for(const u of g.us){u.march=null;u.retreat=tick+260;u.tgt=null}CAMPS.delete(key);logEv(`Войско «${g.k.name}» не смогло взять ${g.c.name} и отступило`,'war',g.c.x,g.c.y);continue}}}
+  for(const key of[...CAMPS.keys()])if(!groups.has(key))CAMPS.delete(key)}
+function campOf(u){if(!u.march||!u.king)return null;return CAMPS.get(u.king.id+'>'+u.march.id)||null}
+{const _su=stepUnit;stepUnit=function(u){if(u.dead)return _su(u);
+  if(u.retreat&&u.retreat>tick&&u.city&&!u.city.dead&&!u.tgt){const c=u.city;u.tx=c.x+rnd(-1,1);u.ty=c.y+rnd(-1,1);go(u,.22*RACES[u.race].speed);u.th='retreat';u.thT=tick+10;if(Math.hypot(u.x-c.x,u.y-c.y)<c.R)u.retreat=0;return}
+  const C=u.march&&!u.tgt?campOf(u):null;
+  if(C&&C.ph==='camp'){const d=Math.hypot(u.x-C.x,u.y-C.y);if(d>2.5){u.tx=C.x+rnd(-2,2);u.ty=C.y+rnd(-1.5,1.5);go(u,.24*RACES[u.race].speed)}else u.mv=0;u.th='camp';u.thT=tick+10;return}
+  if(C&&C.ph==='march'&&C.lead&&u!==C.lead&&!C.lead.dead){const L=C.lead;const d=Math.hypot(u.x-L.x,u.y-L.y);if(d>3.5){u.tx=L.x+rnd(-1.5,1.5);u.ty=L.y+rnd(-1.5,1.5);go(u,.27*RACES[u.race].speed);return}}
+  if(C&&C.lead===u){u.th='banner';u.thT=tick+10}
+  _su(u)}}
+{const _mt=magicTick;magicTick=function(){_mt();campTick()}}
+
+/* ---------- отрисовка: лагеря, знамёна, фейерверки, облака, птицы, виньетка ---------- */
+const BIRDS=[];
+function drawLife(ctx,z,vis,time){const now=performance.now();
+  for(const C of CAMPS.values()){if(C.ph!=='camp'&&C.ph!=='assault')continue;if(!vis(C.x,C.y,4))continue;const col=C.k.col;
+    for(let i=0;i<5;i++){const a=i/5*6.283+.4,tx=C.x+Math.cos(a)*1.8,ty=C.y+Math.sin(a)*1.1,p=w2s(tx,ty),s=z*.55;ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(p.x,p.y,s*1.1,s*.35,0,0,7);ctx.fill();
+      ctx.fillStyle=C.k.race==='orc'?'#7a5a3a':'#e8dcc4';ctx.beginPath();ctx.moveTo(p.x-s,p.y);ctx.lineTo(p.x,p.y-s*1.4);ctx.lineTo(p.x+s,p.y);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(p.x-s*.25,p.y);ctx.lineTo(p.x,p.y-s*1.4);ctx.lineTo(p.x+s*.25,p.y);ctx.fill()}
+    const f=w2s(C.x,C.y);glowDot(ctx,f.x,f.y-z*.2,z*(1.1+.15*Math.sin(time*9)),[255,150,50],.9);if(S.fx&&R()<.15)addPart(C.x+rnd(-.2,.2),C.y,'smoke',.4)}
+  if(z>=3.5)for(const C of CAMPS.values()){const L=C.lead;if(!L||L.dead||!vis(L.x,L.y))continue;const p=w2s(L.x,L.y),s=Math.max(.5,Math.min(z/18,3.2));const fx_=p.x+4*s*L.dir,fy=p.y-24*s;ctx.fillStyle='#5a4a36';ctx.fillRect(fx_-.6*s,fy,1.2*s,24*s);drawFlag(ctx,fx_,fy,9*s,6*s,C.k,time*5)}
+  // фейерверки и праздники
+  for(const c of cities){const f=c.fest;if(!f||c.dead)continue;if(tick>f.t){c.fest=null;continue}if(!vis(f.x,f.y,6))continue;
+    if(f.fw&&(tick+c.id)%14===0&&Q.fx){const col=pick([[255,90,90],[255,220,90],[120,220,255],[190,120,255],[120,255,150]]);fx.push({k:'firework',x:f.x+rnd(-3,3),y:f.y-rnd(5,8),t0:now,col})}
+    if(!f.fw){const p=w2s(f.x,f.y);glowDot(ctx,p.x,p.y-z*.3,z*(1.3+.2*Math.sin(time*8)),[255,150,50],.85)}}
+  for(const f of fx){if(f.k!=='firework')continue;const age=now-f.t0;if(age>1300)continue;const k=age/1300,p=w2s(f.x,f.y);for(let i=0;i<14;i++){const a=i/14*6.283,r=z*(.4+k*3.2);glowDot(ctx,p.x+Math.cos(a)*r,p.y+Math.sin(a)*r+k*k*z*1.5,Math.max(2,z*.28*(1-k)),f.col,1-k)}}
+  // тени облаков
+  if(Q.clouds&&z>=2){for(let k=0;k<7;k++){const cx_=(((k*53.7+time*.25)%(W+40))-20),cy_=((k*37.3)%H),p=w2s(cx_,cy_),r=z*(10+(k%3)*5);if(p.x<-r||p.y<-r||p.x>innerWidth+r||p.y>innerHeight+r)continue;const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,'rgba(0,10,20,.16)');g.addColorStop(1,'rgba(0,10,20,0)');ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,r*2,r*2)}}
+  // стаи птиц
+  if(Q.birds&&z>=3){if(BIRDS.length<3&&R()<.004){const y0=cam.y+rnd(-20,20),dir=R()<.5?1:-1;BIRDS.push({x:cam.x-dir*(innerWidth/cam.z/2+6),y:y0,dir,n:ri(4,8),t:time})}
+    for(const b of BIRDS){b.x+=b.dir*.06;const p=w2s(b.x,b.y),s=Math.max(1.2,z*.09);ctx.strokeStyle='rgba(20,20,25,.75)';ctx.lineWidth=Math.max(1,s*.5);for(let i=0;i<b.n;i++){const ox=-b.dir*(i>>1)*s*4,oy=((i&1)?1:-1)*(i>>1)*s*2.6+(i===0?0:0),fl=Math.sin(time*10+i)*s;ctx.beginPath();ctx.moveTo(p.x+ox-s*2,p.y+oy-fl);ctx.lineTo(p.x+ox,p.y+oy);ctx.lineTo(p.x+ox+s*2,p.y+oy-fl);ctx.stroke()}}
+    for(let i=BIRDS.length-1;i>=0;i--){const b=BIRDS[i];if(Math.abs(b.x-cam.x)>innerWidth/cam.z/2+12)BIRDS.splice(i,1)}}
+  // мягкая виньетка
+  if(Q.fx){const w=innerWidth,h=innerHeight;const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.45,w/2,h/2,Math.max(w,h)*.78);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.32)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}}
+{const _dv=drawV21;drawV21=function(ctx,z,vis,time){_dv(ctx,z,vis,time);drawLife(ctx,z,vis,time)}}
+FXD.firework=1300;
+{const _sg=startGame;startGame=function(...a){CAMPS=new Map();BIRDS.length=0;return _sg(...a)}}
+window.__v30=()=>({CAMPS,festival,BIRDS});
 
 /* ================= v2.0: сохранения мира ================= */
 const SAVE_SLOTS=['auto','s1','s2','s3'];
@@ -4084,7 +4203,7 @@ window.__save={saveWorld,loadWorld,worldSnapshot,worldRestore};
 /* 2.1: при выходе в главное меню мир сохраняется в слот «Автосохранение»; новый мир — новый пул достижений */
 {const b=$('#toMenu'),old=b.onclick;b.onclick=e=>{if(G&&year>=1)saveWorld('auto').then(()=>toast('Мир сохранён')).catch(()=>{});old(e)}}
 {const _sg=startGame;startGame=function(...a){CORPSES=[];BAT.clear();deadT=-999;achQ=[];return _sg(...a)}}
-{const _lw=loadWorld;loadWorld=async function(s){const r=await _lw(s);chDirty=true;gridT=-1;return r}}
+{const _lw=loadWorld;loadWorld=async function(s){const r=await _lw(s);chDirty=true;gridT=-1;try{for(const u of units)if(u.mate&&(u.veh||u.robot||u.mate.veh||u.mate.robot)){if(u.mate.mate===u)u.mate.mate=null;u.mate=null}}catch(e){}return r}}
 {const _at=applyTool;applyTool=function(...a){gridT=-1;return _at(...a)}}
 
 }
