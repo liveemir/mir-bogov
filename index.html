@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Мир богов</title>
+<title>Demiurge</title>
 <meta name="claude:search" content="Браузерная игра-песочница в жанре «симулятор бога»: игрок выбирает карту с разным рельефом и размером и заселяет мир людьми, эльфами, гномами, орками, нежитью и инопланетянами. Деревни растут в города и мегаполисы, народы основывают государства, изобретают оружие от луков до атомной бомбы и воюют. Можно вызывать дождь, грозу, засуху, снег, молнии и метеориты, менять рельеф, добывать ресурсы и наделять народы дарами. Пиксельная детальная карта со спрайтами.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -118,7 +118,7 @@ body.noui #showUi{display:block}
 </style>
 <section id="menu" class="screen on">
   <canvas id="menuBg"></canvas>
-  <h1>Мир богов</h1>
+  <h1>Demiurge</h1>
   <p class="sub">Создай мир. Засели его. Смотри, как растут, торгуют и воюют империи.</p>
   <div class="mbtns">
     <button class="mbtn" data-go="mapsel">Играть</button>
@@ -127,7 +127,7 @@ body.noui #showUi{display:block}
     <button class="mbtn alt" data-go="about">Как играть</button>
     <button class="mbtn alt" id="loreBtn">Лор мира</button>
   </div>
-  <div class="ver">Версия 4.0 · Создатель: <b>liveemir</b></div>
+  <div class="ver">Версия 5.0 · Создатель: <b>liveemir</b></div>
 </section>
 
 <style>
@@ -192,6 +192,10 @@ body.noui #showUi{display:block}
       <li><b>Дикие племена</b>. Народ, которого ты поселил сам, сначала живёт как первобытное племя: охотится, собирает, ставит стойбища и почти не развивается. Дай ему «Ум» — и племя станет государством, начнёт строить и изобретать. Само оно выходит из дикости очень нескоро.</li>
       <li><b>Жизнь</b>: рыбаки с удочками у воды, ярмарки в городах с рынком, свадьбы, праздники, похороны.</li>
       <li><b>Наблюдатель</b> (кнопка 🎥): камера сама ищет интересное — походы, штурмы, драконов, праздники — и подписывает внизу, что происходит.</li>
+      <li><b>Чёрная дыра</b> (вкладка «Сила богов»). Коснись и сразу отпусти — крошечная дыра пробьёт ямку, на дне соберётся немного воды. Держи палец — дыра растёт и затягивает всё вокруг. Отпустишь — удар: глубокий кратер, на дне вода. Смахни вниз, пока держишь, — отмена. Держи очень долго — дыра поглотит весь мир.</li>
+      <li><b>Атомная бомба</b>. Держи палец — радиус растёт от среднего до огромного, отпусти — бомба падает: вспышка, огненный шар, ударная волна, гриб, пепел и радиация. Смахни вниз — отмена.</li>
+      <li><b>Характеры</b>. У каждого жителя свой характер: весёлые поют, ворчуны ссорятся, романтики дарят цветы, набожные молятся, трусы убегают, храбрецы упражняются с оружием, трудяги работают без отдыха. Характер видно в карточке жителя и в его мыслях.</li>
+      <li><b>Звуки</b>: у каждой силы и стихии свой звук — тонкий гул маленькой чёрной дыры и рёв большой, свист падающей бомбы и раскаты взрыва, грохот землетрясения. Экран трясётся мягко и слабее на большой скорости.</li>
       <li><b>Драконы</b> живут парами в гнёздах высоко в горах, растят дракончиков и охотятся на зверей. Обычное оружие почти не берёт их чешую.</li>
       <li><b>Расы</b>. Люди доходят до атомной бомбы. Эльфы живут до 300 лет и имеют магов огня и молний. Гномы строят катапульты и паровые танки. У орков шаманы и бомбы. Некроманты нежити поднимают мёртвых из могил. Инопланетяне летают на НЛО.</li>
       <li><b>Катастрофы</b>: заразная чума, землетрясение, цунами, вулкан, саранча, торнадо, метеорит и атомная бомба.</li>
@@ -1660,8 +1664,9 @@ function adjLand(i,L){const x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W
 function cityPort(c){if(c.portT===year)return c.port;c.portT=year;c.port=-1;const cx=Math.floor(c.x),cy=Math.floor(c.y),r=Math.ceil(c.R+5);let bd=1e9;
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=cx+dx,y=cy+dy;if(x<1||y<1||x>=W-1||y>=H-1)continue;const i=y*W+x;if(!isWater(G.t[i]))continue;const d=dx*dx+dy*dy;if(d<bd&&adjLand(i,LAND[cy*W+cx])>=0){bd=d;c.port=i}}return c.port}
 function seaRoute(start,goal){if(!SP||SP.length!==N){SP=new Int32Array(N);SV=new Int32Array(N)}SS++;const q=new Int32Array(N);let h=0,t=0;q[t++]=start;SV[start]=SS;SP[start]=-1;let end=-1;
-  while(h<t){const i=q[h++];if(goal(i)){end=i;break}const x=i%W;for(const d of[1,-1,W,-W,W+1,W-1,1-W,-1-W]){const j=i+d;if(j<0||j>=N||Math.abs(j%W-x)>1||SV[j]===SS||!isWater(G.t[j]))continue;SV[j]=SS;SP[j]=i;q[t++]=j}}
-  if(end<0)return null;const path=[];let k=end,n=0;while(k>=0){if(n++%3===0||k===end)path.push({x:k%W+.5,y:((k/W)|0)+.5});k=SP[k]}path.reverse();return{path,end}}
+  while(h<t){const i=q[h++];if(goal(i)){end=i;break}const x=i%W;for(const d of[1,-1,W,-W,W+1,W-1,1-W,-1-W]){const j=i+d;if(j<0||j>=N||Math.abs(j%W-x)>1||SV[j]===SS||!isWater(G.t[j]))continue;
+    if(d!==1&&d!==-1&&d!==W&&d!==-W){const dx=j%W-x,dy=d-dx;if(!isWater(G.t[i+dx])||!isWater(G.t[i+dy]))continue}SV[j]=SS;SP[j]=i;q[t++]=j}}
+  if(end<0)return null;const path=[];let k=end;while(k>=0){path.push({x:k%W+.5,y:((k/W)|0)+.5});k=SP[k]}path.reverse();return{path,end}}
 
 /* ---------- корабли ---------- */
 function canSail(k){return k.race!=='undead'&&k.race!=='alien'&&(k.era>=2||(k.cult||0)>=2)}
@@ -2165,7 +2170,7 @@ function drawVehicle(u,X,Y,s,t){const w=u.weapon,col=u.king?u.king.col:'#888';ct
 /* ================= main render ================= */
 const NUKE_DUR=6500;
 function render(dt){
-  const w=innerWidth,h=innerHeight,z=cam.z,time=performance.now()/1000;ctx.setTransform(dpr,0,0,dpr,0,0);const shk=performance.now()-shakeT<1300?(1-(performance.now()-shakeT)/1300)*8:0;if(shk)ctx.translate(rnd(-shk,shk),rnd(-shk,shk));RB=ctx.getTransform();RBC=ctx;
+  const w=innerWidth,h=innerHeight,z=cam.z,time=performance.now()/1000;ctx.setTransform(dpr,0,0,dpr,0,0);const shk=shakeOff();if(shk)ctx.translate(shk[0],shk[1]);RB=ctx.getTransform();RBC=ctx;
   ctx.fillStyle='#0b1e33';ctx.fillRect(0,0,w,h);
   flushTex();if(terrDirty&&(performance.now()-(TRB&&TRB.t||0)>(N>60000?1600:900)||!speedIx)){redrawTerritory();if(TRB)TRB.t=performance.now()}if(snowDirty)redrawSnow();
   const o=w2s(0,0);
@@ -3180,7 +3185,7 @@ function openLore(){const box=$('#loreList');
 /* ================= дополнение 2.0: телефонная раскладка, сила богов ================= */
 const isMob=()=>innerWidth<=700;
 { // выезжающее меню
-  const d=document.createElement('div');d.id='drawer';d.innerHTML=`<div class="dwin"><h4>Мир богов</h4>
+  const d=document.createElement('div');d.id='drawer';d.innerHTML=`<div class="dwin"><h4>Demiurge</h4>
   <button class="di" data-d="kings">🌍 Страны</button><button class="di" data-d="log">📜 Летопись</button><button class="di" data-d="hist">📈 История</button><button class="di" data-d="ach">🏆 Достижения</button><button class="di" data-d="save">💾 Сохранить / загрузить</button>
   <div class="dsnd"><div class="dv"><button class="ib" id="dMt">Музыка</button><input type="range" id="dMv" min="0" max="100"></div><div class="dv"><button class="ib" id="dFt">Звуки</button><input type="range" id="dFv" min="0" max="100"></div></div>
   <button class="di" data-d="new">🌱 Новый мир</button><button class="di" data-d="menu">🏠 Главное меню</button></div>`;$('#game').appendChild(d);
@@ -4034,9 +4039,9 @@ requestAnimationFrame(menuFrame);
   const dr=$('#drawer [data-d="ach"]');if(dr){const h=document.createElement('button');h.className='di';h.textContent='👁 Скрыть интерфейс';h.onclick=()=>{$('#drawer').classList.remove('on');document.body.classList.add('noui')};const p=document.createElement('button');p.className='di';p.textContent='📷 Снимок экрана';p.onclick=()=>{$('#drawer').classList.remove('on');snapshot()};dr.before(h,p)}
   const pm=$('#pause .mbtns');if(pm){const p=document.createElement('button');p.className='mbtn alt';p.textContent='Снимок экрана';p.onclick=()=>{$('#pause').style.display='none';snapshot()};pm.appendChild(p)}}
 let DLNS=null;try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DLNS=d}).catch(()=>{})}catch(e){}
-async function snapshot(){const bl=await new Promise(r=>{try{cv.toBlob(r,'image/png')}catch(e){r(null)}});if(!bl){toast('Не удалось сделать снимок');return}const name=`Мир богов ${year} год.png`;
+async function snapshot(){const bl=await new Promise(r=>{try{cv.toBlob(r,'image/png')}catch(e){r(null)}});if(!bl){toast('Не удалось сделать снимок');return}const name=`Demiurge ${year} год.png`;
   if(DLNS){try{await DLNS.save({filename:name,data:bl});toast('Снимок сохранён')}catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('Подожди секунду и попробуй снова');return}toast('Здесь снимок сохранить нельзя — открой игру по ссылке на GitHub')}return}
-  if(isPhone()){try{const f=new File([bl],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Мир богов'});return}}catch(e){if(e&&e.name==='AbortError')return}}
+  if(isPhone()){try{const f=new File([bl],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Demiurge'});return}}catch(e){if(e&&e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Снимок сохранён')}
 
 /* ---------- мини-карта ---------- */
@@ -4476,21 +4481,27 @@ function ghostStep(g,C){g.sleep=false;g.tgt=null;const t=C.tgt;
   if(!nearPt(g,g.rp,.6)){g.tx=g.rp.x;g.ty=g.rp.y;moveTo(g,.32);g.th='ghost';g.thT=tick+8;return true}
   g.mv=0;g.th='ritual';g.thT=tick+8;C.rift=Math.min(100,(C.rift||0)+1.1*(C.found?.5:1));if(S.fx&&(tick+g.id)%6===0)addPart(g.x+rnd(-.6,.6),g.y-.2,'shadow',.6);return true}
 /* ---------- эльфы приходят на помощь против нежити ---------- */
-function aidPlan(k){if(k.dead||k.race!=='elf'||!k.cities.length||(k.aidCD||0)>year)return;if([...CMP.values()].some(C=>C.k===k&&C.kind==='aid'))return;
-  let best=null,bd=1e9;for(const C of CMP.values()){if(C.done||C.k.race!=='undead'||C.kind!=='war'||!(C.ph==='march'||C.ph==='camp'||C.ph==='assault'||C.ph==='portal'))continue;const t=C.tgt;if(!t||t.dead||t.race==='undead')continue;if(t.king&&k.wars.has(t.king.id))continue;
-    for(const c of k.cities){if(c.dead)continue;const d=Math.hypot(c.x-t.x,c.y-t.y);if(d<bd&&d<95*MSC&&sameLand('f',c.x,c.y,t.x,t.y)){bd=d;best={t,h:c,uc:C}}}}
-  if(!best)return;const A=cityComp(best.h,'f');const us=musterList(k,best.h,'f',A).slice(0,40);if(us.length<4)return;
-  const C={id:cmpN++,kind:'aid',k,tgt:best.t,home:best.h,mode:'land',ph:'march',t0:tick,tph:tick,us:[],n0:0,p0:0,cls:'f',lead:null,logs:{},uc:best.uc.id,workers:[]};
-  for(const u of us)joinCmp(u,C);C.n0=C.us.length;C.p0=cmpPow(C);C.lead=pickLead(C);C.cp={x:best.t.x,y:best.t.y};CMP.set(C.id,C);k.aidCD=year+6;
-  logEv(`Эльфы «${k.name}» (${C.n0}) идут на помощь городу ${best.t.name} против армии мёртвых`,'era',best.h.x,best.h.y);ach&&ach('e6')}
-function aidUpdate(C){const t=C.tgt;if(!t||t.dead){startReturn(C,'win');if(C.ph!=='return')setPh(C,'return');return}
+function aidPlan(k){if(k.dead||k.race!=='elf'||!k.cities.length||(k.aidCD||0)>year)return;
+  let mine=0;for(const C of CMP.values())if(C.k===k&&C.kind==='aid'&&!C.done)mine++;if(mine>=2)return;
+  // о беде узнают: походы и набеги мертвецов на живые города, а также города, у стен которых уже бьются с мертвецами
+  const thr=[];
+  for(const C of CMP.values()){if(C.done||C.k.race!=='undead'||C.kind!=='war')continue;if(!(C.ph==='march'||C.ph==='camp'||C.ph==='assault'||C.ph==='portal'||C.ph==='dark'||C.ph==='muster'&&C.raid))continue;const t=C.tgt;if(!t||t.dead||t.race==='undead')continue;thr.push({t,uc:C.id,n:C.us.length})}
+  for(const c of cities){if(c.dead||c.race==='undead'||!c.alarm)continue;const a=c.alarmU;if(!a||a.dead||a.race!=='undead')continue;if(thr.some(x=>x.t===c))continue;let n=0;each(c.x,c.y,c.R+10,e=>{if(e.race==='undead')n++});if(n>=3)thr.push({t:c,uc:0,n})}
+  let best=null,bs=-1e9;
+  for(const th of thr){const t=th.t;if(t.king&&t.king!==k&&k.wars.has(t.king.id))continue;let helped=false;for(const C of CMP.values())if(C.kind==='aid'&&!C.done&&C.tgt===t){helped=true;break}if(helped)continue;
+    for(const c of k.cities){if(c.dead||c.pop<6)continue;const d=Math.hypot(c.x-t.x,c.y-t.y);if(d>140*MSC||!sameLand('f',c.x,c.y,t.x,t.y))continue;const sc=-d+(t.king===k?40:0)+(t.race==='elf'?15:0);if(sc>bs){bs=sc;best={t,h:c,uc:th.uc,n:th.n}}}}
+  if(!best||k.pop<30&&best.t.king!==k)return;const A=cityComp(best.h,'f');const all=musterList(k,best.h,'f',A);const us=all.slice(0,Math.min(Math.max(14,Math.min(70,Math.round(best.n*1.6))),Math.max(6,Math.floor(all.length*(best.t.king===k?.8:.45)))));if(us.length<4)return;
+  const C={id:cmpN++,kind:'aid',k,tgt:best.t,home:best.h,mode:'land',ph:'march',t0:tick,tph:tick,us:[],n0:0,p0:0,cls:'f',lead:null,logs:{},uc:best.uc,workers:[]};
+  for(const u of us)joinCmp(u,C);C.n0=C.us.length;C.p0=cmpPow(C);C.lead=pickLead(C);C.cp={x:best.t.x,y:best.t.y};CMP.set(C.id,C);k.aidCD=year+2;
+  logEv(best.t.king===k?`Эльфы «${k.name}» (${C.n0}) спешат защитить свой город ${best.t.name} от мертвецов`:`Эльфы «${k.name}» узнали, что мертвецы напали на город ${best.t.name}, и выступили на помощь (${C.n0})`,'era',best.h.x,best.h.y);try{ach&&ach('e6')}catch(e){}}
+function aidUpdate(C){const t=C.tgt;if(!t||t.dead||t.race==='undead'||t.king&&t.king.race==='undead'){startReturn(C,'win');if(C.ph!=='return')setPh(C,'return');return}
   if(C.ph==='march'){let at=0;for(const u of C.us)if(nearPt(u,t,t.R+6))at++;if(at>=C.us.length*.6||tick-C.tph>400){setPh(C,'defend')}}
-  else if(C.ph==='defend'){const uc=CMP.get(C.uc);let und=0;each(t.x,t.y,t.R+16,e=>{if(e.race==='undead')und++});if(und)C.quiet=0;else C.quiet=(C.quiet||0)+5;
+  else if(C.ph==='defend'){const uc=C.uc?CMP.get(C.uc):null;let und=0;each(t.x,t.y,t.R+16,e=>{if(e.race==='undead')und++});if(und)C.quiet=0;else C.quiet=(C.quiet||0)+5;
     if((!uc||uc.done||uc.ph==='retreat'||uc.ph==='return')&&C.quiet>=40||C.quiet>=150||tick-C.tph>320){logEv(`Эльфы «${C.k.name}» отстояли город ${t.name} и возвращаются домой`,'peace',t.x,t.y);setPh(C,'return')}}
   else if(C.ph==='return'){let home=0;for(const u of C.us){const h=u.city&&!u.city.dead?u.city:C.home;if(nearPt(u,h,(h.R||3)+2.5))leaveCmp(u);else if(u.cmp)home++}if(!home||tick-C.tph>260)endCmp(C,'win')}}
 {const _cs=cmpStep;cmpStep=function(u,wp,spd){const C=CMP.get(u.cmp);if(C&&C.kind==='aid'){u.sleep=false;
     if(C.ph==='march'){const t=C.tgt;const cl=pcls(u);const D=fieldToCity(t,cl);if(D){if(fmK(u,D,spd,travelK(u))<0){u.tx=t.x;u.ty=t.y;go(u,spd)}}else{u.tx=t.x;u.ty=t.y;go(u,spd)}if(u===C.lead){u.th='banner';u.thT=tick+8}return true}
-    if(C.ph==='defend'){const t=C.tgt;if(!nearPt(u,t,t.R+5)){u.tx=t.x+rnd(-t.R,t.R);u.ty=t.y+rnd(-t.R,t.R);go(u,spd)}else if((tick+u.id)%40===0)wander(u,t.x,t.y,t.R+4);else{if(go(u,spd*.6))u.mv=0}u.th='guard';u.thT=tick+8;return true}
+    if(C.ph==='defend'){const t=C.tgt;if(!u.tgt&&(tick+u.id)%8===0){const e=near(u.x,u.y,15,o=>o.race==='undead'&&!o.dead&&!o.ghost);if(e){u.tgt=e;u.th='defend';u.thT=tick+20;return true}}if(!nearPt(u,t,t.R+5)){u.tx=t.x+rnd(-t.R,t.R);u.ty=t.y+rnd(-t.R,t.R);go(u,spd)}else if((tick+u.id)%40===0)wander(u,t.x,t.y,t.R+4);else{if(go(u,spd*.6))u.mv=0}u.th='guard';u.thT=tick+8;return true}
     homeStep(u,C,spd);return true}
   return _cs(u,wp,spd)}}
 /* ---------- встраивание в симуляцию ---------- */
@@ -4964,8 +4975,21 @@ let UND_ERA=0;
 {const _ky=kingYear;let ly=-1;kingYear=function(k,MM){_ky(k,MM);if(year!==ly){ly=year;let e=0;for(const o of kings)if(!o.dead&&o.cities.length&&o.race!=='undead'&&o.race!=='alien')e=Math.max(e,o.era);UND_ERA=e}}}
 /* стены: новые стены — пути пересчитываются; корабли вдали плывут быстрее (форсированный ход), как и войска */
 {const _bw=buildWall;buildWall=function(c){const r=_bw(c);NV.ver++;return r}}
-{const _ss=shipStep;shipStep=function(s){_ss(s);if(s.dead||!s.ship||s.hp<=0||!s.route)return;const K=travelK(s)-1;
-  for(let k=0;k<K;k++){const n=s.route[s.ri];if(!n)return;const sp=.42*MV*(s.king&&s.king.era>=4?1.4:1);const d=Math.hypot(n.x-s.x,n.y-s.y);if(d<=sp){s.x=n.x;s.y=n.y;s.ri++}else{s.x+=(n.x-s.x)/d*sp;s.y+=(n.y-s.y)/d*sp}}}}
+/* корабль никогда не идёт по суше: путь перестраивается, а если воды рядом нет — садится на мель и высаживает людей */
+const wIdx=p=>Math.floor(p.y)*W+Math.floor(p.x);
+function shipOK(s){const h=wIdx(s);if(!isWater(G.t[h])&&G.t[h]!==T.BRIDGE)return false;const n=s.route&&s.route[s.ri];return!n||isWater(G.t[wIdx(n)])}
+function beachShip(s){let land=-1;const X=Math.floor(s.x),Y=Math.floor(s.y);for(let r=0;r<=5&&land<0;r++)for(let dy=-r;dy<=r&&land<0;dy++)for(let dx=-r;dx<=r;dx++){const x=X+dx,y=Y+dy;if(x<1||y<1||x>=W-1||y>=H-1)continue;if(walkable(x,y,{race:s.race})){land=y*W+x;break}}
+  for(const u of s.cargo||[]){if(u.dead)continue;u.aboard=null;if(land>=0){u.x=land%W+.5+rnd(-.4,.4);u.y=((land/W)|0)+.5+rnd(-.4,.4)}else{u.dead=true;continue}u.tx=u.x;u.ty=u.y;u.path=null;
+    if(s.mission==='colony'||s.mission==='explore'){u.city=null;u.settle=1}else if(s.mission==='evac'&&u.cmp)leaveCmp(u)}
+  s.dead=true;if(!WEV.beachG||year-WEV.beachG>8){WEV.beachG=year;logEv(`Корабль${s.king?` «${s.king.name}»`:''} сел на мель — люди сошли на берег`,'minor',s.x,s.y)}}
+function shipFix(s){if(shipOK(s))return true;if(s.fixT&&tick-s.fixT<4)return false;s.fixT=tick;
+  const h=wIdx(s);let st=-1;if(isWater(G.t[h]))st=h;else for(let r=1;r<=3&&st<0;r++)for(let dy=-r;dy<=r&&st<0;dy++)for(let dx=-r;dx<=r;dx++){const x=Math.floor(s.x)+dx,y=Math.floor(s.y)+dy;if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(isWater(G.t[j])){st=j;break}}
+  const last=s.route&&s.route.length?s.route[s.route.length-1]:null;const goal=last?wIdx(last):-1;
+  if(st>=0&&goal>=0&&isWater(G.t[goal])){const r=seaRoute(st,i=>i===goal);if(r){s.x=st%W+.5;s.y=((st/W)|0)+.5;s.route=r.path;s.ri=0;return true}}
+  if(st>=0&&goal>=0){const gx=goal%W,gy=(goal/W)|0;const r=seaRoute(st,i=>Math.abs(i%W-gx)+Math.abs(((i/W)|0)-gy)<=3);if(r){s.x=st%W+.5;s.y=((st/W)|0)+.5;s.route=r.path;s.ri=0;return true}}
+  beachShip(s);return false}
+{const _ss=shipStep;shipStep=function(s){if(!s.dead&&s.hp>0&&s.route&&!shipFix(s))return;_ss(s);if(s.dead||!s.ship||s.hp<=0||!s.route)return;const K=travelK(s)-1;
+  for(let k=0;k<K;k++){const n=s.route[s.ri];if(!n||!isWater(G.t[wIdx(n)]))return;const sp=.42*MV*(s.king&&s.king.era>=4?1.4:1);const d=Math.hypot(n.x-s.x,n.y-s.y);if(d<=sp){s.x=n.x;s.y=n.y;s.ri++}else{s.x+=(n.x-s.x)/d*sp;s.y+=(n.y-s.y)/d*sp}}}}
 
 /* ================= 4.0 (доработка): перевалы через горы и горные тропы к городам ================= */
 const PDX=[1,-1,0,0],PDY=[0,0,1,-1];
@@ -5060,6 +5084,8 @@ function trailsNow(){ensurePass();for(const c of cities){if(c.dead||c.trailOk)co
     if(hh(x,y*3)>.6){const sx=1+((hh(y,x)*5)|0),sy=1+((hh(x+7,y)*5)|0);setP(x0+sx,y0+sy,118,112,104)}}
   else{// край тропы на обычной земле: короткий отрезок к горной части
     if(x>0&&M[i-1]===1)seg(-1,0);if(x<W-1&&M[i+1]===1)seg(1,0);if(y>0&&M[i-W]===1)seg(0,-1);if(y<H-1&&M[i+W]===1)seg(0,1)}}}
+/* старые сохранения: перевалы прорубаются при загрузке, тропы к городам — со временем */
+{const _lw=loadWorld;loadWorld=async function(s){const r=await _lw(s);try{if(G&&G.t&&(!G.pass||G.pass.length!==N)){const before=G.t.slice();carvePasses(G);let n=0;for(let i=0;i<N;i++)if(G.t[i]!==before[i]){markDirty(i%W,(i/W)|0);n++}if(n){NV.ver++;terrDirty=true;LAND=null}}}catch(e){console.warn(e)}return r}}
 
 /* ================= 4.0 (доработка): качества народов, дикие племена, скорость развития ================= */
 const QUAL={smart:{n:'Ум',opp:'dull',c:'#ff9ec4'},dull:{n:'Тупость',opp:'smart',c:'#9a8f7a'},long:{n:'Долголетие',opp:'short',c:'#f0c24b'},short:{n:'Краткий век',opp:'long',c:'#a06a8a'},
@@ -5252,6 +5278,293 @@ cineFrame=function(){if(!CINE.on||!G){if(DIR.el)capShow(null);return}const now=p
   if(!Number.isFinite(s.x)||!Number.isFinite(s.y)){DIR.shot=null;return}if(!Number.isFinite(cam.x)||!Number.isFinite(cam.z)){cam.x=W/2;cam.y=H/2;cam.z=6}
   cam.x+=(s.x-cam.x)*.045;cam.y+=(s.y-cam.y)*.045;cam.z+=(s.z-cam.z)*.03;capShow(s.cap)};
 {const _ct=cineToggle;cineToggle=function(v){_ct(v);if(!CINE.on&&DIR.el)capShow(null);DIR.next=0}}
+
+/* ================= 5.0: живые звуки — взрывы, чёрная дыра, стихии, дары ================= */
+function sOK(){return!!(AU&&AU.ctx&&S.sfx&&AU.ctx.state==='running'&&AU.noise)}
+// громкость с учётом того, видно ли место (свои силы бога слышно всегда)
+function sVol(x,y,v,god){if(x==null||god)return v;const inV=Math.abs(x-cam.x)<innerWidth/2/cam.z+12&&Math.abs(y-cam.y)<innerHeight/2/cam.z+12;return inV?v:v*.15}
+function sBus(v,x){const c=AU.ctx,g=c.createGain();g.gain.value=v;if(c.createStereoPanner&&x!=null){const p=c.createStereoPanner();p.pan.value=clamp((x-cam.x)*cam.z/(innerWidth/2),-1,1)*.55;g.connect(p);p.connect(AU.sfx)}else g.connect(AU.sfx);return g}
+function sNoise(out,t,dur,type,f0,f1,g0,q,rate){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;s.loop=dur>2.5;s.playbackRate.value=rate||(.8+Math.random()*.4);const fl=c.createBiquadFilter();fl.type=type;fl.Q.value=q||.7;fl.frequency.setValueAtTime(f0,t);if(f1)fl.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,g0),t+Math.min(.02,dur*.2));g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random()*2);s.stop(t+dur+.05);return g}
+function sTone(out,t,type,f0,f1,dur,g0,att){const c=AU.ctx,o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(10,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,g0),t+(att||.01));g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05);return o}
+// нарастающий звук (обратная «волна» перед ударом)
+function sSwell(out,t,dur,type,f0,f1,g0){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(g0,t+dur*.95);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.06);s.connect(fl);fl.connect(g);g.connect(out);s.start(t);s.stop(t+dur+.1)}
+const SGAP={};function sGap(k,ms){const n=performance.now();if(n-(SGAP[k]||0)<ms)return false;SGAP[k]=n;return true}
+/* взрыв: вспышка-треск, через миг — тяжёлый удар, раскаты и ветер ударной волны */
+function sBlast(x,y,size,delay,god){if(!sOK())return;const c=AU.ctx,t0=c.currentTime+.02,v=sVol(x,y,.55+.45*Math.min(1,size),god),out=sBus(v,x),sz=Math.min(1.6,size);
+  sNoise(out,t0,.07,'highpass',1800,600,.5*sz,.5);sTone(out,t0,'square',90,40,.06,.15);
+  const t=t0+delay;sNoise(out,t,1.2+sz*2,'lowpass',1100,55,1,.6);sTone(out,t,'sine',52,20,1.4+sz*1.8,.95);sTone(out,t+.05,'sine',38,18,2+sz*2,.6);
+  sNoise(out,t+.15,1.4,'bandpass',520,140,.35*sz,.9);// свист ударной волны
+  // раскаты: несколько удаляющихся гулов
+  for(let k=0;k<3+Math.round(sz*3);k++)sNoise(out,t+.5+k*(.5+Math.random()*.6),1.6+Math.random(),'lowpass',160+Math.random()*120,60,.35*Math.max(.25,sz-k*.12),.8);
+  setTimeout(()=>{try{out.disconnect()}catch(e){}},(delay+9)*1000)}
+/* чёрная дыра, пока держишь: тонкий гул маленькой, низкий рокот большой */
+function sHoleStart(x){if(!sOK())return null;const c=AU.ctx,t=c.currentTime+.02,out=sBus(.0001,x);out.gain.exponentialRampToValueAtTime(.5,t+.25);
+  const o1=c.createOscillator();o1.type='sine';o1.frequency.value=180;const o2=c.createOscillator();o2.type='sawtooth';o2.frequency.value=90;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;lp.Q.value=4;
+  const g1=c.createGain();g1.gain.value=.25;const g2=c.createGain();g2.gain.value=.12;o1.connect(g1);g1.connect(out);o2.connect(lp);lp.connect(g2);g2.connect(out);
+  const ns=c.createBufferSource();ns.buffer=AU.noise;ns.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=1.2;const gn=c.createGain();gn.gain.value=.12;
+  const lfo=c.createOscillator();lfo.frequency.value=1.4;const lg=c.createGain();lg.gain.value=500;lfo.connect(lg);lg.connect(bp.frequency);ns.connect(bp);bp.connect(gn);gn.connect(out);
+  const sub=c.createOscillator();sub.type='sine';sub.frequency.value=34;const gs=c.createGain();gs.gain.value=.0001;sub.connect(gs);gs.connect(out);
+  for(const n of[o1,o2,ns,lfo,sub])n.start(t);
+  return{out,o1,o2,lp,bp,lfo,gs,g1,gn,sub,all:[o1,o2,ns,lfo,sub],
+    set(r){const T=c.currentTime,k=Math.min(1,Math.log(1+r)/Math.log(400));// 0 — крошечная, 1 — во весь мир
+      this.o1.frequency.setTargetAtTime(180-140*k,T,.1);this.o2.frequency.setTargetAtTime(90-60*k,T,.1);this.lp.frequency.setTargetAtTime(260+400*k,T,.1);this.lfo.frequency.setTargetAtTime(1.4+5*k,T,.1);
+      this.bp.frequency.setTargetAtTime(900-500*k,T,.1);this.gs.gain.setTargetAtTime(.0001+.7*k*k,T,.15);this.g1.gain.setTargetAtTime(.25*(1-k*.6),T,.1);this.gn.gain.setTargetAtTime(.12+.3*k,T,.1);this.out.gain.setTargetAtTime(.45+.45*k,T,.15)},
+    stop(fast){const T=c.currentTime;this.out.gain.cancelScheduledValues(T);this.out.gain.setTargetAtTime(.0001,T,fast?.04:.12);for(const n of this.all)try{n.stop(T+(fast?.3:.8))}catch(e){}setTimeout(()=>{try{this.out.disconnect()}catch(e){}},1200)}}}
+function sHoleCancel(x){if(!sOK())return;const c=AU.ctx,t=c.currentTime+.01,out=sBus(.5,x);sTone(out,t,'sine',90,700,.35,.3);sNoise(out,t,.4,'bandpass',300,3000,.25,2);setTimeout(()=>{try{out.disconnect()}catch(e){}},1500)}
+function sHoleStrike(x,y,R){if(!sOK())return;const c=AU.ctx,t=c.currentTime+.01,out=sBus(.9,x),k=Math.min(1,Math.log(1+R)/Math.log(400));
+  if(R<4){sSwell(out,t,.22,'bandpass',2000,300,.35);sTone(out,t+.2,'sine',320,45,.45,.7);sNoise(out,t+.2,.4,'lowpass',700,90,.6,.8);sTone(out,t+.55,'sine',520,980,.12,.12);sTone(out,t+.7,'sine',430,760,.1,.08)}// «плюх» воды на дне
+  else{sSwell(out,t,.55+k*.8,'lowpass',200,2400,.6);const tb=t+.55+k*.8;sNoise(out,tb,2+k*4,'lowpass',900,40,1,.5);sTone(out,tb,'sine',48,16,2.5+k*4,1);sTone(out,tb,'sawtooth',70,24,1.2+k*2,.18);
+    for(let j=0;j<4+Math.round(k*5);j++)sNoise(out,tb+.6+j*.55,1.8,'lowpass',180,50,.45*(1-j*.08),.8);sTone(out,tb+1.2,'sine',300,600,.3,.05)}
+  setTimeout(()=>{try{out.disconnect()}catch(e){}},12000)}
+function sWhistle(x,dur){if(!sOK())return;const c=AU.ctx,t=c.currentTime+.01,out=sBus(.35,x);sTone(out,t,'sine',1900,420,dur,.22,.15);sNoise(out,t,dur,'bandpass',2600,700,.08,6);setTimeout(()=>{try{out.disconnect()}catch(e){}},(dur+1)*1000)}
+function sArm(){if(!sOK())return null;const c=AU.ctx,t=c.currentTime+.02,out=sBus(.0001,null);out.gain.exponentialRampToValueAtTime(.22,t+.3);
+  const o=c.createOscillator();o.type='square';o.frequency.value=70;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;const g=c.createGain();g.gain.value=.3;const tr=c.createOscillator();tr.frequency.value=6;const tg=c.createGain();tg.gain.value=.15;tr.connect(tg);tg.connect(g.gain);o.connect(lp);lp.connect(g);g.connect(out);
+  const b=c.createOscillator();b.type='sine';b.frequency.value=880;const bg=c.createGain();bg.gain.value=0;b.connect(bg);bg.connect(out);for(const n of[o,tr,b])n.start(t);let beep=0;
+  return{set(r,dt){const T=c.currentTime;o.frequency.setTargetAtTime(70+r*1.2,T,.1);lp.frequency.setTargetAtTime(380+r*12,T,.1);beep-=dt;if(beep<=0){beep=Math.max(.18,.9-r*.012);bg.gain.setValueAtTime(.0001,T);bg.gain.exponentialRampToValueAtTime(.12,T+.01);bg.gain.exponentialRampToValueAtTime(.0001,T+.09)}},
+    stop(){const T=c.currentTime;out.gain.setTargetAtTime(.0001,T,.05);for(const n of[o,tr,b])try{n.stop(T+.4)}catch(e){}setTimeout(()=>{try{out.disconnect()}catch(e){}},900)}}}
+/* звуки сил и стихий */
+function sFx(k,x,y,vol){if(!sOK())return;const v=sVol(x,y,vol||.6,true);if(v<.02)return;const c=AU.ctx,t=c.currentTime+.01,out=sBus(v,x);let life=4000;
+  switch(k){
+    case'create':sTone(out,t,'sine',880,0,.35,.12);sTone(out,t+.06,'sine',1320,0,.4,.09);sTone(out,t+.12,'sine',1760,0,.5,.06);sNoise(out,t,.3,'highpass',5000,0,.03);break;
+    case'createDark':sTone(out,t,'sine',110,70,.6,.3);sNoise(out,t,.6,'bandpass',300,120,.15,3);break;
+    case'animal':sTone(out,t,'triangle',420,620,.12,.12);sTone(out,t+.1,'sine',700,0,.2,.06);break;
+    case'ore':sTone(out,t,'sine',2600,0,.25,.1);sTone(out,t+.05,'sine',3400,0,.3,.07);sNoise(out,t,.08,'highpass',6000,0,.05);break;
+    case'leaves':sNoise(out,t,.35,'highpass',2600,1200,.18,.6);sNoise(out,t+.08,.25,'bandpass',4200,0,.08,1.5);break;
+    case'earth':sNoise(out,t,.5,'lowpass',260,90,.5,1);for(let j=0;j<4;j++)sNoise(out,t+j*.07+Math.random()*.05,.05,'bandpass',900+Math.random()*900,0,.18,3);break;
+    case'rainStart':sNoise(out,t,1.8,'highpass',1600,3000,.18,.4);break;
+    case'drought':sNoise(out,t,2.2,'bandpass',900,500,.16,.8);sNoise(out,t+.3,1.6,'highpass',3500,0,.05,.5);break;
+    case'snow':sNoise(out,t,2,'bandpass',1500,900,.12,1);sTone(out,t+.2,'sine',2400,0,.6,.03);sTone(out,t+.5,'sine',3100,0,.6,.025);break;
+    case'whoomph':sNoise(out,t,.55,'lowpass',180,1600,.55,.8);for(let j=0;j<6;j++)sNoise(out,t+.2+j*.09,.04,'bandpass',1500+Math.random()*1500,0,.12,4);break;
+    case'plague':sTone(out,t,'sine',73,69,2.2,.18,.6);sNoise(out,t,2.2,'bandpass',1900,1100,.07,5);sTone(out,t+.3,'triangle',155,147,1.6,.05,.4);life=3000;break;
+    case'locust':for(let j=0;j<5;j++){const o=sTone(out,t,'sawtooth',170+j*11,175+j*9,2.4,.03,.3)}sNoise(out,t,2.4,'bandpass',2200,1800,.06,4);break;
+    case'wave':sSwell(out,t,1.1,'lowpass',250,1400,.55);sNoise(out,t+1.05,2.4,'lowpass',1400,180,.8,.6);sNoise(out,t+1.1,1.6,'highpass',2500,900,.2,.5);life=5000;break;
+    case'quake':sNoise(out,t,2.6,'lowpass',90,40,.8,1.2);sTone(out,t,'sine',30,24,2.6,.5);for(let j=0;j<10;j++)sNoise(out,t+.2+Math.random()*2,.06,'bandpass',600+Math.random()*1400,0,.2,3);life=4000;break;
+    case'volcano':sNoise(out,t,3,'lowpass',140,50,.8,1);sTone(out,t,'sine',40,22,2.8,.7);for(let j=0;j<12;j++)sNoise(out,t+.3+Math.random()*2.4,.05,'bandpass',1200+Math.random()*1800,0,.15,4);life=4500;break;
+    case'meteorIn':sNoise(out,t,.85,'bandpass',2400,280,.45,1.5);sTone(out,t,'sawtooth',600,90,.85,.05);break;
+    case'beam':sTone(out,t,'sawtooth',110,104,.25,.08);sNoise(out,t,.25,'highpass',3800,0,.08,.6);sTone(out,t,'sine',2200,1800,.2,.03);life=1200;break;
+    case'shield':sTone(out,t,'sine',220,0,1.6,.18,.25);sTone(out,t,'sine',330,0,1.6,.12,.3);sTone(out,t,'sine',440,0,1.8,.08,.35);break;
+    case'good':sTone(out,t,'sine',660,0,.4,.1);sTone(out,t+.08,'sine',830,0,.4,.08);sTone(out,t+.16,'sine',990,0,.55,.07);break;
+    case'bad':sTone(out,t,'triangle',196,180,.45,.16);sTone(out,t+.12,'triangle',156,140,.55,.12);sNoise(out,t,.3,'lowpass',400,0,.08);break;
+    case'erase':sNoise(out,t,.3,'bandpass',1800,300,.3,1.5);sTone(out,t,'sine',500,120,.25,.1);break;
+    case'choir':for(const f of[262,330,392,523])sTone(out,t,'triangle',f,0,2.2,.05,.6);sNoise(out,t,2,'bandpass',2400,0,.02,8);life=3000;break;
+    case'bell':sTone(out,t,'sine',523,0,2.2,.18);sTone(out,t,'sine',1046,0,1.4,.06);sTone(out,t,'sine',1568,0,1,.04);life=3000;break;
+    case'alien':sTone(out,t,'sine',55,50,2.6,.35,.5);sTone(out,t,'sine',82,78,2.6,.2,.5);sNoise(out,t,2.5,'bandpass',600,300,.06,6);life=3500;break;
+    case'robot':for(let j=0;j<5;j++)sTone(out,t+j*.12,'square',600+((j*7)%3)*300,0,.07,.06);break;
+    case'dark':sTone(out,t,'sine',48,40,3,.4,.8);sNoise(out,t,3,'lowpass',200,80,.2,1);life=4000;break;
+    case'sing':{const sc=[523,587,659,698,784];for(let j=0;j<4;j++)sTone(out,t+j*.18,'triangle',sc[(Math.random()*5)|0],0,.22,.05)}break;
+    case'drum':for(let j=0;j<4;j++){sTone(out,t+j*.22,'sine',110,55,.16,.35);sNoise(out,t+j*.22,.06,'lowpass',500,0,.15)}break;
+    case'splashS':sTone(out,t,'sine',700,1400,.08,.08);sNoise(out,t,.12,'bandpass',2500,800,.08,2);break}
+  setTimeout(()=>{try{out.disconnect()}catch(e){}},life)}
+/* у каждой силы бога — свой звук */
+{const _at=applyTool;applyTool=function(wx,wy,first){const t=tool,k=t&&t.kind;const r=_at(wx,wy,first);if(!t||!G)return r;
+  try{let s=null,gap=300;
+    if(k==='unit'){s=t.race==='undead'?'createDark':'create';gap=260}else if(k==='animal'){s='animal';gap=260}else if(k==='ore'){s='ore';gap=200}
+    else if(k==='tile'){s='leaves';gap=260}else if(k==='height'||k==='setH'){s='earth';gap=300}
+    else if(k==='weather'){s=t.w==='drought'?'drought':t.w==='snow'?'snow':t.w==='storm'?null:'rainStart';gap=1500}
+    else if(k==='fire'){s='whoomph';gap=500}else if(k==='plague'){s='plague';gap=1500}else if(k==='locust'&&first)s='locust';else if(k==='flood'&&first)s='wave';
+    else if(k==='quake'&&first)s='quake';else if(k==='volcano'&&first)s='volcano';else if(k==='meteor'&&first)s='meteorIn';else if(k==='gbeam'){s='beam';gap=120}
+    else if(k==='gshield'&&first)s='shield';else if(k==='erase'){s='erase';gap=250}else if(k==='gift'){s=t.g==='discord'?'bad':'good';gap=400}
+    else if(k==='qual'){s=['dull','short','weak','barren','lazy','war'].includes(t.q)?'bad':'good';gap=400}
+    else if(k==='miracle'&&first)s=t.m==='wrath'?null:t.m==='prophet'?'bell':'choir';else if(k==='wev'&&first)s=t.w==='inv'?'alien':t.w==='mach'?'robot':'dark';
+    if(s&&(first||sGap('t_'+s,gap))){if(first)SGAP['t_'+s]=performance.now();sFx(s,wx,wy,.6)}}catch(e){}
+  return r}}
+
+/* ================= 5.0: чёрная дыра и атомная бомба — держи палец, чтобы выбрать силу ================= */
+CAUSES.hole='чёрная дыра';
+const PWR={on:false},NFX=[],CFX=[];
+let SHKA=2.2,SHK0=0,SHKP=0;
+/* тряска экрана: плавная, слабее на большой скорости, только если видно место */
+function shakeOff(){const n=performance.now();if(shakeT!==SHK0){SHK0=shakeT;SHKA=SHKP||2.2;SHKP=0}const a=n-shakeT;if(a<0||a>1700)return null;const k=1-a/1700;const A=SHKA*k*k*(speedIx>=4?.4:1);if(A<.35)return null;return[A*Math.sin(a*.041+1.1),A*.6*Math.sin(a*.053+.4)]}
+function shakeAt(x,y,amp){if(x!=null&&!onScr(x,y,8))return;const n=performance.now();if(n-shakeT<1500&&amp<SHKA*.6)return;SHKP=amp;shakeT=n}
+{const _q=quake;quake=function(x,y,r){const r_=_q(x,y,r);shakeT=0;shakeAt(x,y,4);return r_}}
+{const _nq=natQuake;natQuake=function(p){const r_=_nq(p);shakeT=0;if(speedIx<4||cam.z>=7)shakeAt(p.x,p.y,speedIx>=4?1.6:2.6);return r_}}
+function pwR(kind,t){return kind==='bhole'?.6*Math.exp(.34*t)+.8*t:Math.min(110,7+4.5*t+.6*t*t)}
+function worldR(x,y){return Math.max(Math.hypot(x,y),Math.hypot(W-x,y),Math.hypot(x,H-y),Math.hypot(W-x,H-y))}
+function pwLab(){let e=document.getElementById('pwLab');if(e)return e;e=document.createElement('div');e.id='pwLab';document.body.appendChild(e);const st=document.createElement('style');
+  st.textContent=`#pwLab{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);padding:8px 14px;border-radius:13px;background:#120b10ee;border:1px solid #6a3a44;color:#fff3e6;font-weight:800;font-size:15px;text-align:center;pointer-events:none;z-index:7;display:none;box-shadow:0 6px 20px #0009;white-space:nowrap}
+#pwLab small{display:block;font-weight:600;font-size:12px;color:#e8cfc4;margin-top:2px}#pwLab.all{background:#3a0c0cee;border-color:#ff6a4a}`;document.head.appendChild(st);return e}
+function pwStart(kind,x,y){if(PWR.on)pwCancel(true);Object.assign(PWR,{on:true,kind,x,y,t0:performance.now(),last:performance.now(),r:pwR(kind,0),sx:null,sy:null,pid:null,all:false});
+  try{PWR.snd=kind==='bhole'?sHoleStart(x):sArm()}catch(e){PWR.snd=null}CINE.hold=performance.now()+25000}
+function pwCancel(silent){if(!PWR.on)return;PWR.on=false;try{if(PWR.snd)PWR.snd.stop(true)}catch(e){}PWR.snd=null;pwLab().style.display='none';
+  if(!silent){if(PWR.kind==='bhole'){try{sHoleCancel(PWR.x)}catch(e){}CFX.push({k:'fizz',x:PWR.x,y:PWR.y,r:PWR.r,t0:performance.now()})}toast(PWR.kind==='bhole'?'Чёрная дыра закрыта — ничего не разрушено':'Удар отменён')}}
+function pwRelease(){if(!PWR.on)return;const k=PWR.kind,x=PWR.x,y=PWR.y,r=PWR.r,all=PWR.all;PWR.on=false;try{if(PWR.snd)PWR.snd.stop(false)}catch(e){}PWR.snd=null;pwLab().style.display='none';
+  if(k==='bhole'){if(all)worldEnd(x,y);else holeStrike(x,y,r)}else dropNuke(x,y,r)}
+/* перехват инструмента: нажатие начинает, отпускание бьёт, смахивание вниз отменяет */
+{const _at=applyTool;applyTool=function(wx,wy,first){if(tool&&(tool.kind==='bhole'||tool.kind==='nuke')){if(first)pwStart(tool.kind,wx,wy);return}return _at(wx,wy,first)}}
+cv.addEventListener('pointerdown',e=>{if(!PWR.on)return;if(PWR.pid==null&&PWR.sx==null){PWR.pid=e.pointerId;PWR.sx=e.clientX;PWR.sy=e.clientY}else if(e.pointerId!==PWR.pid)pwCancel()});
+cv.addEventListener('pointermove',e=>{if(!PWR.on||e.pointerId!==PWR.pid||PWR.sy==null)return;const dy=e.clientY-PWR.sy,dx=e.clientX-PWR.sx;if(dy>70&&dy>Math.abs(dx)*1.3)pwCancel()});
+cv.addEventListener('pointerup',e=>{if(PWR.on&&e.pointerId===PWR.pid)pwRelease()});
+cv.addEventListener('pointercancel',e=>{if(PWR.on&&e.pointerId===PWR.pid)pwCancel()});
+addEventListener('blur',()=>{if(PWR.on)pwCancel()});
+/* затягивание, пока держишь дыру: жителей и зверей тянет к центру */
+{const _ht=holesTick;holesTick=function(){_ht();if(!PWR.on||PWR.kind!=='bhole'||PWR.r<1.2)return;const r=PWR.r,R2=Math.min(r*2,r+14);
+  each(PWR.x,PWR.y,R2,e=>{if(e.dead||e.ship)return;const dx=PWR.x-e.x,dy=PWR.y-e.y,d=Math.hypot(dx,dy)||1;const f=(.05+.12*(1-d/R2))*Math.min(1,r/6);e.x+=dx/d*f*Math.min(1,d);e.y+=dy/d*f*Math.min(1,d);if(e.race){e.th='scared';e.thT=tick+10;if(d<r)e.kh=Math.max(e.kh||0,.4)}})}}
+Object.assign(TH_IC,{scared:'😱'});
+{const _th=thought;thought=function(u){if(u.th==='scared')return'его затягивает в чёрную дыру!';return _th(u)}}
+/* кратер: глубокая чаша, вал по краю, на дне — немного воды */
+function carveCrater(cx,cy,RAD,mode){const Rt=Math.max(1.25,RAD),R1=Rt+(Rt>=2.5?1.5:.6);const x0=Math.max(0,Math.floor(cx-R1)),x1=Math.min(W-1,Math.ceil(cx+R1)),y0=Math.max(0,Math.floor(cy-R1)),y1=Math.min(H-1,Math.ceil(cy+R1));
+  const depth=clamp(.16+Rt*.05,.16,1.6),wr=Math.max(.8,Rt*.2),dr=Rt>=10?Rt*.08:0,list=[];
+  for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){const d=Math.hypot(X+.5-cx,Y+.5-cy);if(d<=R1)list.push(Math.floor(d*1000)*1e7+Y*W+X)}
+  list.sort((a,b)=>a-b);
+  for(const v of list){const i=v%1e7,d=Math.floor(v/1e7)/1000,t=G.t[i];
+    if(d<Rt){fire[i]=0;activeFires.delete(i);ore[i]=0;snow[i]=0;if(wallT[i]===1||wallT[i]===2)wallT[i]=wallT[i]===2?4:3;if(G.pass)G.pass[i]=0;if(roadT)roadT[i]=0;
+      const k=1-(d/Rt)**2;G.h[i]=clamp(G.h[i]-depth*k-.05,-1,1);
+      let nt;if(d<dr)nt=T.DEEP;else if(d<wr)nt=isWater(t)&&t===T.DEEP?T.DEEP:T.SHALLOW;else if(isWater(t))nt=t;else nt=(d<Rt*.7||Rt<2.5)?T.ASH:T.HILLS;
+      if(nt!==t)setTile(i,nt);else paintTile(i)}
+    else if(isLand(t)&&t!==T.MOUNT&&t!==T.SNOW&&t!==T.LAVA&&t!==T.BRIDGE){G.h[i]=clamp(G.h[i]+.08*(1-(d-Rt)/(R1-Rt)),-1,1);
+      if(t===T.GRASS||t===T.FOREST||t===T.SAND||t===T.DESERT||t===T.TUNDRA||t===T.RIVER)setTile(i,R()<.7?T.HILLS:T.ASH);else paintTile(i)}}
+  terrDirty=true;chDirty=true;buildGrid()}
+function wipeArea(x,y,RAD,cause){let dead=0;const R2=RAD*RAD;
+  for(const L of[units,animals])for(const e of L){if(e.dead)continue;if((e.x-x)**2+(e.y-y)**2<=R2){if(e.race){kill(e,null,cause);dead++}else e.dead=true}}
+  for(const m of MONST)if(!m.dead&&(m.x-x)**2+(m.y-y)**2<=R2)m.dead=true;
+  const gone=[];for(const c of cities){if(c.dead)continue;if(Math.hypot(c.x-x,c.y-y)<=RAD){gone.push(c.name);destroyCity(c,true);continue}for(const b of[...c.buildings])if(Math.hypot(b.x+.5-x,b.y+.5-y)<=RAD)removeBuilding(c,b,true)}
+  try{if(WEV.inv&&!WEV.inv.dead&&Math.hypot(WEV.inv.x-x,WEV.inv.y-y)<RAD+3)hurtMothership(x,y,RAD,9999)}catch(e){}
+  return{dead,gone}}
+function holeStrike(x,y,RAD){const Rk=Math.max(RAD,.9)+.3;const res=wipeArea(x,y,Rk,'hole');carveCrater(x,y,RAD,'hole');
+  CFX.push({k:'collapse',x,y,r:RAD,t0:performance.now()});try{sHoleStrike(x,y,RAD)}catch(e){}shakeAt(x,y,Math.min(9,1.5+RAD*.25));
+  if(S.fx)for(let k=0;k<Math.min(60,8+RAD*3);k++){const a=R()*6.283,d=RAD*R()*.9;addPart(x+Math.cos(a)*d,y+Math.sin(a)*d,k%3?'dust':'chunk',1)}
+  if(RAD>=2.5||res.dead||res.gone.length)logEv(`Чёрная дыра поглотила землю: кратер ${Math.round(RAD*2)} шагов в поперечнике${res.dead?`, погибло ${res.dead}`:''}${res.gone.length?`. Исчез город ${res.gone.join(', ')}`:''}. На дне собирается вода`,RAD>=6?'war':'minor',x,y)}
+function worldEnd(x,y){let n=0;for(const u of units)if(!u.dead&&u.race&&!u.veh)n++;
+  for(const u of units)if(!u.dead){if(u.race)kill(u,null,'hole');else u.dead=true}for(const a of animals)a.dead=true;for(const m of MONST)m.dead=true;
+  for(const c of cities)if(!c.dead)destroyCity(c,true);for(const k of kings){k.dead=true;k.wars&&k.wars.clear()}
+  try{CMP=new Map();PORTALS=[]}catch(e){}weathers.length=0;events.length=0;projs.length=0;activeFires.clear();fire.fill(0);HOLES=[];if(WEV.inv)WEV.inv.dead=true;
+  try{ROADS.length=0;TRAINS.length=0;roadT.fill(0);ruins.length=0}catch(e){}
+  carveCrater(x,y,worldR(x,y)*1.02,'world');try{initTexture();TER.dt.clear()}catch(e){}NV.ver++;LAND=null;
+  CFX.push({k:'collapse',x,y,r:Math.max(W,H),t0:performance.now(),world:1});try{sHoleStrike(x,y,500)}catch(e){}shakeAt(null,null,9);
+  logEv(`Чёрная дыра поглотила весь мир. Погибли все: ${n} жителей. Остались пепел, камень и вода — мир можно заселить заново`,'nuke',x,y);WEV.worldEnd=year}
+/* атомная бомба: падает с неба, вспышка, огненный шар, ударная волна, гриб */
+function dropNuke(x,y,RAD){NFX.push({k:'fall',x,y,r:RAD,t0:performance.now()});try{sWhistle(x,.85)}catch(e){}}
+function nukeDetonate(x,y,RAD,god){const now=performance.now();try{ach('h9')}catch(e){}NFX.push({k:'nuke',x,y,r:RAD,t0:now,seed:Math.random()*1e4});
+  const dc=Math.hypot(x-cam.x,y-cam.y);const vis=onScr(x,y,RAD);const delay=clamp(.25+dc/90,.25,1.6);try{sBlast(x,y,RAD/26,delay,god!==false)}catch(e){}
+  setTimeout(()=>shakeAt(vis?null:x,vis?null:y,Math.min(10,3+RAD*.09)),delay*1000);
+  // разрушения по кольцам
+  const R1=RAD*1.5,R1s=R1*R1;let dead=0;const gone=[];
+  for(const L of[units,animals])for(const e of L){if(e.dead)continue;const d=Math.hypot(e.x-x,e.y-y);if(d>R1)continue;
+    if(d<RAD*.35||d<RAD*.7&&R()<.85){if(e.race){kill(e,null,'nuke');dead++}else e.dead=true}
+    else if(d<RAD){if(e.race){hit(e,rnd(25,45),null);if(e.dead)dead++}else if(R()<.6)e.dead=true}
+    else{if(e.race)hit(e,rnd(4,12),null);const a=Math.atan2(e.y-y,e.x-x);e.kx=(e.kx||0)+Math.cos(a)*.35;e.ky=(e.ky||0)+Math.sin(a)*.35}}
+  for(const m of MONST)if(!m.dead&&Math.hypot(m.x-x,m.y-y)<RAD*.7)m.dead=true;
+  for(const c of cities){if(c.dead)continue;const d=Math.hypot(c.x-x,c.y-y);if(d<RAD*.6){gone.push(c.name);destroyCity(c,true);continue}if(d>RAD+c.RAD)continue;
+    for(const b of[...c.buildings]){const db=Math.hypot(b.x+.5-x,b.y+.5-y);if(db<RAD*.7&&R()<.8)removeBuilding(c,b,true);else if(db<RAD)damageB(c,b,rnd(60,140),null,true)}}
+  try{if(WEV.inv&&!WEV.inv.dead)hurtMothership(x,y,RAD,400)}catch(e){}
+  // земля: стекло и пепел в центре, мелкая воронка, пожары вокруг
+  const x0=Math.max(0,Math.floor(x-R1)),x1=Math.min(W-1,Math.ceil(x+R1)),y0=Math.max(0,Math.floor(y-R1)),y1=Math.min(H-1,Math.ceil(y+R1));const list=[];
+  for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){const d=Math.hypot(X+.5-x,Y+.5-y);if(d<=R1)list.push(Math.floor(d*1000)*1e7+Y*W+X)}list.sort((a,b)=>a-b);
+  for(const v of list){const i=v%1e7,d=Math.floor(v/1e7)/1000,t=G.t[i];if(!isLand(t)||t===T.BRIDGE)continue;
+    if(d<RAD*.35){snow[i]=0;ore[i]=0;G.h[i]=clamp(G.h[i]-.22*(1-(d/(RAD*.35))**2),-1,1);const nt=d<RAD*.1&&R()<.45?T.LAVA:T.ASH;if(nt!==t)setTile(i,nt);else paintTile(i)}
+    else if(d<RAD*.7){snow[i]=0;if(t===T.FOREST||t===T.GRASS||t===T.TUNDRA||t===T.SAND||t===T.DESERT)setTile(i,R()<.75?T.ASH:T.DEAD);if(R()<.15)ignite(i)}
+    else if(d<RAD){if((t===T.FOREST||t===T.GRASS)&&R()<.35)ignite(i);else if(t===T.FOREST&&R()<.3)setTile(i,T.DEAD)}
+    else if(R()<.04&&(t===T.FOREST||t===T.GRASS))ignite(i)}
+  terrDirty=true;buildGrid();
+  // радиация и страх, как раньше
+  const L=radZ();L.push({x,y,r:RAD*1.1+2,t:year});const recent=L.filter(z=>year-z.t<=20).length;
+  if(recent>=2&&!(WEV.nwin>year)){WEV.nwin=year+6;logEv('Пепел от атомных взрывов закрыл солнце. Наступила ядерная зима: урожаи гибнут по всему миру','nuke',x,y)}
+  if(!WEV.fearLog||year-WEV.fearLog>25){WEV.fearLog=year;setTimeout(()=>logEv('Люди всего мира в ужасе от атомного огня. Правители боятся снова нажать на кнопку','minor'),10)}
+  for(const c of gone)logEv(`${c} стёрт с лица земли`,'nuke',x,y);
+  logEv(`Атомный взрыв: радиус ${Math.round(RAD)} шагов${dead?`, погибло ${dead}`:''}`,'nuke',x,y);
+  if(S.fx)for(let k=0;k<Math.min(70,20+RAD);k++)addPart(x+rnd(-RAD,RAD)*.6,y+rnd(-RAD,RAD)*.6,'smoke',2)}
+// бомбы государств — тоже настоящие
+nukeExplode=function(x,y,r){nukeDetonate(x,y,r,false)};
+/* ---------- рисунок ---------- */
+function pwDraw(ctx,z,time){const now=performance.now(),dt=Math.min(.1,(now-(PWR.last||now))/1000);
+  if(PWR.on){PWR.last=now;const t=(now-PWR.t0)/1000;let r=pwR(PWR.kind,t);if(PWR.kind==='bhole'){const wr=worldR(PWR.x,PWR.y);PWR.all=r>=wr;if(r>wr*1.02)r=wr*1.02}PWR.r=r;try{if(PWR.snd)PWR.snd.set(r,dt)}catch(e){}
+    const p=w2s(PWR.x,PWR.y),R_=r*z,lab=pwLab();lab.style.display='block';lab.classList.toggle('all',!!PWR.all);
+    if(PWR.kind==='bhole'){drawHoleBody(ctx,p,R_,z,time,1);lab.innerHTML=PWR.all?'🌍 Весь мир! Отпусти — и мира не станет<small>Смахни вниз — отмена</small>':`🕳️ Чёрная дыра · радиус ${r<10?r.toFixed(1):Math.round(r)}<small>Держи — растёт · отпусти — удар · смахни вниз — отмена</small>`;
+      if(r>20&&!PWR.all&&(shakeT===0||now-shakeT>900))shakeAt(null,null,Math.min(3,r*.04))}
+    else{const pulse=.5+.5*Math.sin(time*6);ctx.strokeStyle=`rgba(255,70,40,${.55+.3*pulse})`;ctx.lineWidth=Math.max(2,z*.12);ctx.setLineDash([z*.6,z*.4]);ctx.beginPath();ctx.arc(p.x,p.y,R_,0,7);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=`rgba(255,80,40,${.07+.05*pulse})`;ctx.fill();ctx.strokeStyle='rgba(255,220,120,.7)';ctx.lineWidth=Math.max(1.5,z*.08);ctx.beginPath();ctx.arc(p.x,p.y,R_*.35,0,7);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(p.x-R_*1.08,p.y);ctx.lineTo(p.x-R_*.2,p.y);ctx.moveTo(p.x+R_*.2,p.y);ctx.lineTo(p.x+R_*1.08,p.y);ctx.moveTo(p.x,p.y-R_*1.08);ctx.lineTo(p.x,p.y-R_*.2);ctx.moveTo(p.x,p.y+R_*.2);ctx.lineTo(p.x,p.y+R_*1.08);ctx.stroke();
+      lab.innerHTML=`☢️ Атомная бомба · радиус ${Math.round(r)}<small>Держи — сильнее · отпусти — сброс · смахни вниз — отмена</small>`}}
+  for(const f of CFX){const a=(now-f.t0)/1000,p=w2s(f.x,f.y),R_=Math.min(f.r*z,4000);
+    if(f.k==='fizz'){if(a>.5){f.done=1;continue}const k=1-a/.5;drawHoleBody(ctx,p,R_*k*k,z,time,k);continue}
+    const dur=f.world?4:Math.min(3,1.2+f.r*.05);if(a>dur){f.done=1;continue}
+    if(a<.35){const k=1-a/.35;drawHoleBody(ctx,p,R_*k,z,time,1)}
+    else{const b=(a-.35)/(dur-.35),rr=R_*(.15+1.5*b);ctx.strokeStyle=`rgba(210,180,255,${.75*(1-b)})`;ctx.lineWidth=Math.max(2,R_*.06*(1-b)+2);ctx.beginPath();ctx.arc(p.x,p.y,rr,0,7);ctx.stroke();
+      if(b<.35){const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,Math.max(4,R_*.6));g.addColorStop(0,`rgba(255,255,255,${.9*(1-b/.35)})`);g.addColorStop(.4,`rgba(190,140,255,${.5*(1-b/.35)})`);g.addColorStop(1,'rgba(80,0,120,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,R_*.6),0,7);ctx.fill()}}}
+  for(let i=CFX.length-1;i>=0;i--)if(CFX[i].done)CFX.splice(i,1)}
+function drawHoleBody(ctx,p,R_,z,time,al){if(R_<.5)return;const rh=Math.max(2.5,R_*.42),rd=Math.max(5,R_);
+  // тень вокруг: земля будто проваливается
+  const g=ctx.createRadialGradient(p.x,p.y,rh*.8,p.x,p.y,rd*1.9);g.addColorStop(0,`rgba(0,0,0,${.85*al})`);g.addColorStop(.45,`rgba(25,10,40,${.5*al})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,rd*1.9,0,7);ctx.fill();
+  // аккреционный диск: горячее кольцо, ярче с одной стороны
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.35);for(let j=0;j<3;j++){const rr=rh*(1.35+j*.32),a0=time*(2.4-j*.5);
+    ctx.strokeStyle=`rgba(255,${200-j*45},${120-j*40},${(.75-j*.2)*al})`;ctx.lineWidth=Math.max(1.2,rh*(.22-j*.05));ctx.beginPath();ctx.ellipse(0,0,rr,rr*.34,0,a0,a0+4.4);ctx.stroke();
+    ctx.strokeStyle=`rgba(255,240,210,${(.9-j*.25)*al})`;ctx.lineWidth=Math.max(1,rh*(.12-j*.03));ctx.beginPath();ctx.ellipse(0,0,rr,rr*.34,0,a0+4.6,a0+5.9);ctx.stroke()}ctx.restore();
+  // кольцо света вокруг горизонта и сам горизонт
+  ctx.strokeStyle=`rgba(255,226,170,${.85*al})`;ctx.lineWidth=Math.max(1,rh*.09);ctx.beginPath();ctx.arc(p.x,p.y,rh*1.06,0,7);ctx.stroke();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(p.x,p.y,rh,0,7);ctx.fill();
+  // обломки летят по спирали внутрь
+  const n=Math.min(46,10+Math.round(R_/6));for(let i=0;i<n;i++){const ph=(i*.6180339)%1,fr=(time*(.35+ph*.4)+ph)%1,rr=rd*1.7*(1-fr)+rh,an=ph*6.283+fr*7;
+    ctx.fillStyle=i%3?`rgba(120,96,70,${al*(.4+.6*fr)})`:`rgba(255,190,120,${al*fr})`;const s=Math.max(1,z*.12*(1-fr*.6));ctx.fillRect(p.x+Math.cos(an)*rr-s/2,p.y+Math.sin(an)*rr*.8-s/2,s,s)}
+  // граница разрушения
+  if(R_>8){ctx.strokeStyle=`rgba(190,120,255,${.35*al})`;ctx.lineWidth=1.5;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(p.x,p.y,R_,0,7);ctx.stroke();ctx.setLineDash([])}}
+function nukeDraw(ctx,z,time){const now=performance.now();
+  for(const f of NFX){const a=(now-f.t0)/1000,p=w2s(f.x,f.y);
+    if(f.k==='fall'){if(a>=.9){f.done=1;nukeDetonate(f.x,f.y,f.r,true);continue}const yy=p.y-(1-a/.9)*Math.max(260,innerHeight*.6),s=Math.max(.6,z/12);
+      ctx.save();ctx.translate(p.x,yy);ctx.fillStyle='#3d4044';ctx.beginPath();ctx.ellipse(0,0,4*s,10*s,0,0,7);ctx.fill();ctx.fillStyle='#e8c33a';ctx.fillRect(-4*s,-2*s,8*s,2*s);ctx.fillStyle='#2a2c30';ctx.fillRect(-6*s,-12*s,12*s,3*s);ctx.restore();continue}
+    if(f.k!=='nuke')continue;const R_=f.r*z,T_=9.5;if(a>T_){f.done=1;continue}
+    // свечение земли
+    if(a<3.5){const k=1-a/3.5,g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,R_*1.2);g.addColorStop(0,`rgba(255,200,120,${.55*k})`);g.addColorStop(.5,`rgba(255,110,40,${.3*k})`);g.addColorStop(1,'rgba(120,30,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,R_*1.2,R_*.85,0,0,7);ctx.fill()}
+    // ударная волна и пыльная юбка
+    if(a<1.6){const b=a/1.6,rr=R_*(.1+1.75*Math.sqrt(b));ctx.strokeStyle=`rgba(255,250,235,${.85*(1-b)})`;ctx.lineWidth=Math.max(2,R_*.05*(1-b)+1.5);ctx.beginPath();ctx.ellipse(p.x,p.y,rr,rr*.72,0,0,7);ctx.stroke();
+      ctx.fillStyle=`rgba(255,255,255,${.12*(1-b)})`;ctx.fill()}
+    if(a>.15&&a<5){const b=(a-.15)/4.85,rr=R_*(.3+1.1*Math.sqrt(b));ctx.strokeStyle=`rgba(140,110,85,${.5*(1-b)})`;ctx.lineWidth=Math.max(3,R_*.18*(1-b*.5));ctx.beginPath();ctx.ellipse(p.x,p.y,rr,rr*.7,0,0,7);ctx.stroke()}
+    // гриб: ножка и шапка-тор, огонь внутри, потом дым
+    const rise=Math.min(1,a/3.5),H_=R_*(.4+1.6*rise+.25*Math.max(0,a-3.5)/6),cy=p.y-H_,fade=a>7?1-(a-7)/2.5:1,fire=Math.max(0,1-a/2.6);
+    const stemW=R_*(.1+.05*rise);const sg=ctx.createLinearGradient(0,cy,0,p.y);sg.addColorStop(0,`rgba(${150+90*fire|0},${110+40*fire|0},${90-30*fire|0},${.85*fade})`);sg.addColorStop(1,`rgba(120,100,85,${.55*fade})`);ctx.fillStyle=sg;
+    ctx.beginPath();ctx.moveTo(p.x-stemW*1.6,p.y);ctx.quadraticCurveTo(p.x-stemW*.6,p.y-H_*.5,p.x-stemW,cy+R_*.08);ctx.lineTo(p.x+stemW,cy+R_*.08);ctx.quadraticCurveTo(p.x+stemW*.6,p.y-H_*.5,p.x+stemW*1.6,p.y);ctx.fill();
+    const capR=R_*(.18+.32*rise),rnd_=mulberry((f.seed|0)+7);for(let j=0;j<16;j++){const an=j/16*6.283+a*.25,ex=Math.cos(an)*capR*.85,ey=Math.sin(an)*capR*.32,pr=capR*(.38+.18*rnd_());
+      const g=ctx.createRadialGradient(p.x+ex,cy+ey,0,p.x+ex,cy+ey,pr);g.addColorStop(0,fire>.05?`rgba(255,${190+50*fire|0},${120*fire|0},${(.65+.3*fire)*fade})`:`rgba(170,150,140,${.8*fade})`);
+      g.addColorStop(.55,fire>.05?`rgba(${210+40*fire|0},${90+60*fire|0},40,${.75*fade})`:`rgba(125,108,100,${.7*fade})`);g.addColorStop(1,'rgba(90,80,78,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x+ex,cy+ey,pr,0,7);ctx.fill()}
+    {const g=ctx.createRadialGradient(p.x,cy-capR*.1,0,p.x,cy-capR*.1,capR*.75);g.addColorStop(0,fire>.05?`rgba(255,250,210,${(.6+.4*fire)*fade})`:`rgba(160,140,132,${.6*fade})`);g.addColorStop(1,'rgba(120,100,95,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,cy-capR*.1,capR*.75,0,7);ctx.fill()}
+    // огненный шар в первые мгновения
+    if(a<1.4){const b=a/1.4,fr=R_*.35*Math.min(1,a/.25);const g=ctx.createRadialGradient(p.x,p.y-fr*.3,0,p.x,p.y-fr*.3,fr);g.addColorStop(0,`rgba(255,255,255,${1-b*.5})`);g.addColorStop(.4,`rgba(255,240,170,${.95-b*.4})`);g.addColorStop(.8,`rgba(255,130,40,${.8-b*.5})`);g.addColorStop(1,'rgba(200,40,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y-fr*.3,fr,0,7);ctx.fill()}}
+  for(let i=NFX.length-1;i>=0;i--)if(NFX[i].done)NFX.splice(i,1)}
+function nukeFlash(ctx,w,h){const now=performance.now();for(const f of NFX){if(f.k!=='nuke')continue;const a=(now-f.t0)/1000;if(a>1.3)continue;const vis=onScr(f.x,f.y,f.r*1.5)?1:.45;const al=(a<.12?.95:.95*Math.pow(1-(a-.12)/1.18,2))*vis;if(al>.01){ctx.fillStyle=`rgba(255,252,240,${al})`;ctx.fillRect(-50,-50,w+100,h+100)}}}
+{const _dh=drawHoles;drawHoles=function(ctx,z,time){_dh(ctx,z,time);try{nukeDraw(ctx,z,time);pwDraw(ctx,z,time)}catch(e){console.warn(e)}}}
+{const _dn=drawNight;drawNight=function(ctx,z,w,h,vis,time){_dn(ctx,z,w,h,vis,time);try{nukeFlash(ctx,w,h)}catch(e){}}}
+window.__pw={start:(k,x,y)=>pwStart(k,x,y),setT:s=>{PWR.t0=performance.now()-s*1000},release:()=>pwRelease(),cancel:()=>pwCancel(),hole:(x,y,r)=>holeStrike(x,y,r),nuke:(x,y,r)=>nukeDetonate(x,y,r),world:(x,y)=>worldEnd(x,y),state:()=>({on:PWR.on,r:PWR.r,all:PWR.all,kind:PWR.kind}),fx:()=>({n:NFX.length,c:CFX.length})};
+{const H={p_hole:'Коснись — ямка с водой. Держи — дыра растёт. Отпусти — удар. Смахни вниз — отмена',p_nuke:'Держи — радиус растёт. Отпусти — бомба падает. Смахни вниз — отмена',nuke:'Держи — радиус растёт. Отпусти — бомба падает. Смахни вниз — отмена'};for(const t of TOOLS)if(H[t.id])t.hint=H[t.id]}
+
+/* ================= 5.0: у каждого свой характер — видно по поступкам и мыслям ================= */
+Object.assign(PERS,{cheerful:'весёлый',grumpy:'ворчливый',romantic:'романтичный',pious:'набожный',diligent:'трудолюбивый',dreamer:'мечтательный'});
+const PERSD={brave:'не боится драки, лучше бьётся',coward:'при опасности убегает',greedy:'любит золото, может украсть',curious:'уходит странствовать и находит клады',kind:'лечит и помогает соседям',
+  lazy:'работает медленно, любит подремать',calm:'спокойный и надёжный',cheerful:'поёт, танцует и радует соседей',grumpy:'ворчит и легко ссорится',romantic:'дарит цветы, быстрее находит пару',
+  pious:'ходит в храм молиться',diligent:'работает быстрее и дольше',dreamer:'смотрит в небо, мечтает и сочиняет'};
+{const add={human:{cheerful:2,grumpy:1.5,romantic:1.5,pious:1.2,diligent:2,dreamer:1.2},elf:{cheerful:2,grumpy:.4,romantic:2,pious:1,diligent:1,dreamer:2.5},dwarf:{cheerful:1.5,grumpy:2.5,romantic:.6,pious:.8,diligent:3,dreamer:.4},
+  orc:{cheerful:1,grumpy:2.5,romantic:.4,pious:.4,diligent:1,dreamer:.2},undead:{},alien:{cheerful:.5,grumpy:.5,romantic:.2,pious:.2,diligent:2,dreamer:1.5}};
+  for(const r in add)Object.assign(PERS_W[r]||(PERS_W[r]={}),add[r])}
+Object.assign(TH_IC,{sing:'🎵',grumble:'💢',love:'💕',pray:'🙏',busy:'💪',dream:'✨',coins:'💰',look:'🔍',train:'⚔️',afraid:'😨',share:'🍞'});
+{const TXT={sing:'поёт песню',grumble:'ворчит на всё вокруг',love:'несёт цветы любимым',pray:'молится в храме',busy:'работает не покладая рук',dream:'смотрит в небо и мечтает',coins:'пересчитывает монеты',look:'разглядывает всё вокруг',train:'упражняется с оружием',afraid:'боится и прячется',share:'делится едой с голодными'};
+  const _th=thought;thought=function(u){if(u.th&&TXT[u.th])return TXT[u.th];return _th(u)}}
+/* сила в бою от характера */
+{const _bl=bornLife;bornLife=function(u,par,par2,city){_bl(u,par,par2,city);if(u.race==='undead')return;if(u.pers==='brave')u.str*=1.08;else if(u.pers==='coward')u.str*=.92}}
+/* поступки по характеру, пока житель свободен */
+function charAct(u,c,spd){const p=u.pers;if(!p||u.age<ADULT||u.veh||u.robot||c.alarm)return false;
+  if(p==='cheerful'){u.th='sing';u.thT=tick+45;u.jt=Math.max(u.jt||0,40);if(S.fx&&cam.z>=10&&onScr(u.x,u.y,1)){addPart(u.x,u.y-1.4,'talk',.6);if(R()<.25&&typeof sFx==='function')try{sFx('sing',u.x,u.y,.25)}catch(e){}}
+    c.happy=Math.min(100,c.happy+.08);each(u.x,u.y,3,e=>{if(e.race&&e!==u&&e.city===c&&e.age<ADULT&&e.js===5){e.th='play';e.thT=tick+30}});return true}
+  if(p==='grumpy'){u.th='grumble';u.thT=tick+35;u.jt=Math.max(u.jt||0,30);c.happy=Math.max(0,c.happy-.03);if(!u.rival&&R()<.08){const o=near(u.x,u.y,3,e=>e.race===u.race&&e.city===c&&e!==u&&e.age>=ADULT&&!e.veh&&e!==u.mate&&e!==u.friend);if(o){u.rival=o;o.rival=o.rival||u}}return true}
+  if(p==='romantic'&&u.mate&&!u.mate.dead&&Math.hypot(u.mate.x-u.x,u.mate.y-u.y)<10){u.tx=u.mate.x+(u.x<u.mate.x?-.6:.6);u.ty=u.mate.y;u.js=4;u.th='love';u.thT=tick+60;if(S.fx&&onScr(u.x,u.y,1))addPart(u.x,u.y-1.2,'heart',.7);return true}
+  if(p==='pious'){const tb=c.buildings.find(b=>b.type==='temple');if(tb){u.tx=tb.x+.5+rnd(-.8,.8);u.ty=tb.y+1.3+rnd(0,.5);u.js=4;u.th='pray';u.thT=tick+80;try{if(typeof FAITH==='number')FAITH+=.01}catch(e){}return true}return false}
+  if(p==='dreamer'){u.th='dream';u.thT=tick+55;u.jt=Math.max(u.jt||0,50);if(!u.great&&R()<.002&&c.king&&(c.king.cult||0)>=1){c.king.culture=(c.king.culture||0)+6;bio(u,(u.sex==='f'?'сочинила':'сочинил')+' песню, которую поёт весь город')}return true}
+  if(p==='diligent'){u.th='busy';u.thT=tick+25;if(u.js===5)u.jt=Math.min(u.jt,2);return true}
+  if(p==='greedy'&&c.res.gold>5){u.th='coins';u.thT=tick+30;u.jt=Math.max(u.jt||0,25);return true}
+  if(p==='curious'){u.th='look';u.thT=tick+30;return true}
+  if(p==='brave'&&(u.job==='guard'||u.cmp)){u.th='train';u.thT=tick+40;u.jt=Math.max(u.jt||0,35);u.swing=3;return true}
+  if(p==='kind'&&c.food<c.pop*.5&&R()<.5){u.th='share';u.thT=tick+40;c.food+=.5;return true}
+  if(p==='lazy'){u.th='nap';u.thT=tick+60;u.jt=Math.max(u.jt||0,55);return true}
+  return false}
+{const _js=jobStep;jobStep=function(u,c,spd){
+  if(u.js===5&&u.pers&&u.race!=='undead'&&R()<.012&&!(u.thT>tick&&u.th)){if(charAct(u,c,spd))return}
+  if(u.js===5&&u.pers==='diligent'&&u.jt>3)u.jt=Math.max(1,u.jt-1);
+  if(u.js===5&&!c.alarm&&(u.th==='sing'||u.th==='grumble'||u.th==='dream'||u.th==='coins'||u.th==='train')&&u.thT>tick){u.mv=0;if(u.th==='train'&&(tick+u.id)%9===0)u.swing=3;if(--u.jt<=0)u.js=0;return}
+  return _js(u,c,spd)}}
+/* трус убегает раньше, храбрый не отступает */
+{const _su=stepUnit;stepUnit=function(u){if(!u.dead&&u.pers==='coward'&&u.tgt&&!u.tgt.dead&&u.tgt.race&&u.city&&!u.cmp&&u.hp<u.mhp*.75&&u.age>=ADULT){u.tgt=null;u.flee=tick+50;u.tx=u.city.x+rnd(-1,1);u.ty=u.city.y+1;u.th='afraid';u.thT=tick+50}_su(u)}}
+/* романтики быстрее находят пару */
+{const _br=brain;brain=function(u,c,spd){if(u.pers==='romantic'&&!u.mate&&u.age>=ADULT&&u.age<u.life*.6&&(u.js===4||u.js===5)&&R()<.004&&!u.veh&&!u.robot&&u.race!=='undead'){const o=near(u.x,u.y,6,e=>e.race===u.race&&e.city===c&&e!==u&&!e.mate&&!e.veh&&!e.robot&&e.sex!==u.sex&&e.age>=ADULT&&e.age<e.life*.6);if(o){u.mate=o;o.mate=u;bio(u,(u.sex==='f'?'влюбилась в ':'влюбился в ')+o.name);bio(o,(o.sex==='f'?'создала':'создал')+' семью с '+u.name);try{if(R()<.6)lifeWed(u,o,c)}catch(e){}if(S.fx){addPart(u.x,u.y-1.2,'heart');addPart(o.x,o.y-1.2,'heart')}}}return _br(u,c,spd)}}
+/* карточка жителя: характер сразу под именем */
+{const _su=showUnit;showUnit=function(u,wx,wy){_su(u,wx,wy);try{if(!u||u.sp||u.veh||!u.pers)return;const box=$('#info');const h=box.innerHTML;const old='<br>Характер: '+PERS[u.pers];const ins=`<br>Характер: <b style="color:#ffd98a">${PERS[u.pers]}</b> <span style="opacity:.8;font-size:12px">— ${PERSD[u.pers]||''}</span>`;
+  let s=h.replace(old,'');const k=s.indexOf('<br>');if(k>0){s=s.slice(0,k)+ins+s.slice(k)}box.innerHTML=s;const fb=$('#folBtn');if(fb)fb.onclick=e=>{e.stopPropagation();cam.follow=cam.follow===u?null:u;if(cam.follow){cam.z=Math.max(cam.z,16);toast('Слежу за '+u.name+'. Потяни карту, чтобы перестать')}box.style.display='none'}}catch(e){}}}
 
 /* ================= v2.0: сохранения мира ================= */
 const SAVE_SLOTS=['auto','s1','s2','s3'];
