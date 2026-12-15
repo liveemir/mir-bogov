@@ -2721,8 +2721,8 @@ function auNear(){return clamp((cam.z-3)/30,0,1)}
 /* ---------- короткие звуки ---------- */
 const AU_GAP={chop:90,pick:90,clang:70,shot:60,bow:80,laser:90,magic:120,boom:120,thunder:400,collapse:300,treefall:250,rocket:2000,chime:600,rumble:1500};
 function auPlay(k,x,y,vol=1){if(!AU||!AU.ctx||!S.sfx||AU.ctx.state!=='running'||!G)return;const now=performance.now();if(now-(AU.lastK[k]||0)<(AU_GAP[k]||80))return;if(AU.voices>26)return;
-  const far=k==='thunder'||k==='boom'||k==='rocket'||k==='rumble';const v0=x==null?1:auVis(x,y,far);if(v0<.04)return;
-  const near=auNear();let v=vol*v0*(far?.55+.45*near:.25+.75*near);if(v<.02)return;AU.lastK[k]=now;
+  const far=k==='thunder'||k==='boom'||k==='rocket'||k==='rumble';const near=auNear();const v0=x==null?(far?.55+.45*near:.25+.75*near):auSpatial(x,y,far);if(v0<.03)return;
+  let v=vol*v0;if(v<.015)return;AU.lastK[k]=now;
   const c=AU.ctx,t=c.currentTime+.01,out=c.createGain();out.gain.value=v;out.connect(AU.sfx);AU.voices++;setTimeout(()=>{AU.voices--;try{out.disconnect()}catch(e){}},3500);
   const pan=c.createStereoPanner?c.createStereoPanner():null;if(pan&&x!=null){pan.pan.value=clamp((x-cam.x)*cam.z/(innerWidth/2),-1,1)*.7;pan.connect(out)}const O=pan||out;
   const noise=(dur,type,f0,f1,g0,q=1,at=0)=>{const s=c.createBufferSource();s.buffer=AU.noise;s.playbackRate.value=.8+Math.random()*.4;const fl=c.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f0,t+at);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+at+dur);
@@ -3845,8 +3845,8 @@ window.__v25=()=>({TRAF,CARAV,AIRL,MONST,WEV,kings,CINE,projs});
 Object.assign(AU_GAP,{lullaby:4000,bones:1500,stitch:1500,hex:700,light:600,water:900,repair:500,heal:500,shield:2000,roar:3000,breath:700,troll:1500,lanceCharge:5000,lance:3000,geiger:120,sail:4000,gate:2000,shot:110,boom:220,laser:140,cannon:200});
 {const _ap=auPlay;auPlay=function(k,x,y,vol=1){const OWN=['shot','boom','laser','cannon','lullaby','bones','stitch','hex','light','water','repair','heal','shield','roar','breath','troll','lanceCharge','lance','geiger','sail','gate'];if(!OWN.includes(k))return _ap(k,x,y,vol);
   if(!AU||!AU.ctx||!S.sfx||AU.ctx.state!=='running'||!G)return;const now=performance.now();if(now-(AU.lastK[k]||0)<(AU_GAP[k]||80))return;if(AU.voices>26)return;
-  const far=k==='boom'||k==='lance'||k==='lanceCharge'||k==='roar'||k==='lullaby'||k==='cannon';const v0=x==null?1:auVis(x,y,far);if(v0<.04)return;
-  const near=auNear();let v=vol*v0*(far?.55+.45*near:.25+.75*near);if(v<.02)return;AU.lastK[k]=now;
+  const far=k==='boom'||k==='lance'||k==='lanceCharge'||k==='roar'||k==='lullaby'||k==='cannon';const near=auNear();const v0=x==null?(far?.55+.45*near:.25+.75*near):auSpatial(x,y,far);if(v0<.03)return;
+  let v=vol*v0;if(v<.015)return;AU.lastK[k]=now;
   const c=AU.ctx,t=c.currentTime+.01,out=c.createGain();out.gain.value=v;out.connect(AU.sfx);AU.voices++;setTimeout(()=>{AU.voices--;try{out.disconnect()}catch(e){}},5000);
   const pan=c.createStereoPanner?c.createStereoPanner():null;if(pan&&x!=null){pan.pan.value=clamp((x-cam.x)*cam.z/(innerWidth/2),-1,1)*.7;pan.connect(out)}const O=pan||out;
   const noise=(dur,type,f0,f1,g0,q=1,at=0)=>{const s=c.createBufferSource();s.buffer=AU.noise;s.playbackRate.value=.8+Math.random()*.4;const fl=c.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f0,t+at);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+at+dur);
@@ -5282,7 +5282,12 @@ cineFrame=function(){if(!CINE.on||!G){if(DIR.el)capShow(null);return}const now=p
 /* ================= 5.0: живые звуки — взрывы, чёрная дыра, стихии, дары ================= */
 function sOK(){return!!(AU&&AU.ctx&&S.sfx&&AU.ctx.state==='running'&&AU.noise)}
 // громкость с учётом того, видно ли место (свои силы бога слышно всегда)
-function sVol(x,y,v,god){if(x==null||god)return v;const inV=Math.abs(x-cam.x)<innerWidth/2/cam.z+12&&Math.abs(y-cam.y)<innerHeight/2/cam.z+12;return inV?v:v*.15}
+/* громкость от того, как видно место: ближе и крупнее — громче, у края экрана и издалека — тише */
+function auSpatial(x,y,far){const hw=innerWidth/2/cam.z,hh=innerHeight/2/cam.z;const d=Math.hypot((x-cam.x)/hw,(y-cam.y)/hh);// 0 — центр, 1 — край экрана
+  const c=d<=.3?1:d<=1.05?1-(d-.3)*.75:Math.max(0,.44-(d-1.05)*(far?.35:.9));const near=auNear();return c*(far?.45+.55*near:.12+.88*Math.pow(near,.75))}
+function sVol(x,y,v,god,R){if(x==null)return v;const sp=auSpatial(x,y,true);
+  if(R){const half=Math.min(innerWidth,innerHeight)/2,big=Math.min(1,R*cam.z/half);return v*Math.max(sp,.4+.6*big)*(god?1:.85)}// взрыв на весь экран — во всю силу
+  return god?v*Math.max(.5,sp):v*sp}
 function sBus(v,x){const c=AU.ctx,g=c.createGain();g.gain.value=v;if(c.createStereoPanner&&x!=null){const p=c.createStereoPanner();p.pan.value=clamp((x-cam.x)*cam.z/(innerWidth/2),-1,1)*.55;g.connect(p);p.connect(AU.sfx)}else g.connect(AU.sfx);return g}
 function sNoise(out,t,dur,type,f0,f1,g0,q,rate){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;s.loop=dur>2.5;s.playbackRate.value=rate||(.8+Math.random()*.4);const fl=c.createBiquadFilter();fl.type=type;fl.Q.value=q||.7;fl.frequency.setValueAtTime(f0,t);if(f1)fl.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
   const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,g0),t+Math.min(.02,dur*.2));g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random()*2);s.stop(t+dur+.05);return g}
@@ -5291,7 +5296,7 @@ function sTone(out,t,type,f0,f1,dur,g0,att){const c=AU.ctx,o=c.createOscillator(
 function sSwell(out,t,dur,type,f0,f1,g0){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(g0,t+dur*.95);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.06);s.connect(fl);fl.connect(g);g.connect(out);s.start(t);s.stop(t+dur+.1)}
 const SGAP={};function sGap(k,ms){const n=performance.now();if(n-(SGAP[k]||0)<ms)return false;SGAP[k]=n;return true}
 /* взрыв: вспышка-треск, через миг — тяжёлый удар, раскаты и ветер ударной волны */
-function sBlast(x,y,size,delay,god){if(!sOK())return;const c=AU.ctx,t0=c.currentTime+.02,v=sVol(x,y,.55+.45*Math.min(1,size),god),out=sBus(v,x),sz=Math.min(1.6,size);
+function sBlast(x,y,size,delay,god){if(!sOK())return;const c=AU.ctx,t0=c.currentTime+.02,v=sVol(x,y,.55+.45*Math.min(1,size),god,size*26),out=sBus(v,x),sz=Math.min(1.6,size);
   sNoise(out,t0,.07,'highpass',1800,600,.5*sz,.5);sTone(out,t0,'square',90,40,.06,.15);
   const t=t0+delay;sNoise(out,t,1.2+sz*2,'lowpass',1100,55,1,.6);sTone(out,t,'sine',52,20,1.4+sz*1.8,.95);sTone(out,t+.05,'sine',38,18,2+sz*2,.6);
   sNoise(out,t+.15,1.4,'bandpass',520,140,.35*sz,.9);// свист ударной волны
@@ -5312,7 +5317,7 @@ function sHoleStart(x){if(!sOK())return null;const c=AU.ctx,t=c.currentTime+.02,
       this.bp.frequency.setTargetAtTime(900-500*k,T,.1);this.gs.gain.setTargetAtTime(.0001+.7*k*k,T,.15);this.g1.gain.setTargetAtTime(.25*(1-k*.6),T,.1);this.gn.gain.setTargetAtTime(.12+.3*k,T,.1);this.out.gain.setTargetAtTime(.45+.45*k,T,.15)},
     stop(fast){const T=c.currentTime;this.out.gain.cancelScheduledValues(T);this.out.gain.setTargetAtTime(.0001,T,fast?.04:.12);for(const n of this.all)try{n.stop(T+(fast?.3:.8))}catch(e){}setTimeout(()=>{try{this.out.disconnect()}catch(e){}},1200)}}}
 function sHoleCancel(x){if(!sOK())return;const c=AU.ctx,t=c.currentTime+.01,out=sBus(.5,x);sTone(out,t,'sine',90,700,.35,.3);sNoise(out,t,.4,'bandpass',300,3000,.25,2);setTimeout(()=>{try{out.disconnect()}catch(e){}},1500)}
-function sHoleStrike(x,y,R){if(!sOK())return;const c=AU.ctx,t=c.currentTime+.01,out=sBus(.9,x),k=Math.min(1,Math.log(1+R)/Math.log(400));
+function sHoleStrike(x,y,R){if(!sOK())return;const c=AU.ctx,t=c.currentTime+.01,out=sBus(sVol(x,y,.9,true,R),x),k=Math.min(1,Math.log(1+R)/Math.log(400));
   if(R<4){sSwell(out,t,.22,'bandpass',2000,300,.35);sTone(out,t+.2,'sine',320,45,.45,.7);sNoise(out,t+.2,.4,'lowpass',700,90,.6,.8);sTone(out,t+.55,'sine',520,980,.12,.12);sTone(out,t+.7,'sine',430,760,.1,.08)}// «плюх» воды на дне
   else{sSwell(out,t,.55+k*.8,'lowpass',200,2400,.6);const tb=t+.55+k*.8;sNoise(out,tb,2+k*4,'lowpass',900,40,1,.5);sTone(out,tb,'sine',48,16,2.5+k*4,1);sTone(out,tb,'sawtooth',70,24,1.2+k*2,.18);
     for(let j=0;j<4+Math.round(k*5);j++)sNoise(out,tb+.6+j*.55,1.8,'lowpass',180,50,.45*(1-j*.08),.8);sTone(out,tb+1.2,'sine',300,600,.3,.05)}
@@ -5332,7 +5337,7 @@ function sFx(k,x,y,vol){if(!sOK())return;const v=sVol(x,y,vol||.6,true);if(v<.02
     case'ore':sTone(out,t,'sine',2600,0,.25,.1);sTone(out,t+.05,'sine',3400,0,.3,.07);sNoise(out,t,.08,'highpass',6000,0,.05);break;
     case'leaves':sNoise(out,t,.35,'highpass',2600,1200,.18,.6);sNoise(out,t+.08,.25,'bandpass',4200,0,.08,1.5);break;
     case'earth':sNoise(out,t,.5,'lowpass',260,90,.5,1);for(let j=0;j<4;j++)sNoise(out,t+j*.07+Math.random()*.05,.05,'bandpass',900+Math.random()*900,0,.18,3);break;
-    case'rainStart':sNoise(out,t,1.8,'highpass',1600,3000,.18,.4);break;
+    case'rainStart':sSwell(out,t,1.3,'lowpass',500,2600,.22);sNoise(out,t+1.25,1.6,'lowpass',2600,900,.18,.5);break;
     case'drought':sNoise(out,t,2.2,'bandpass',900,500,.16,.8);sNoise(out,t+.3,1.6,'highpass',3500,0,.05,.5);break;
     case'snow':sNoise(out,t,2,'bandpass',1500,900,.12,1);sTone(out,t+.2,'sine',2400,0,.6,.03);sTone(out,t+.5,'sine',3100,0,.6,.025);break;
     case'whoomph':sNoise(out,t,.55,'lowpass',180,1600,.55,.8);for(let j=0;j<6;j++)sNoise(out,t+.2+j*.09,.04,'bandpass',1500+Math.random()*1500,0,.12,4);break;
@@ -5369,6 +5374,27 @@ function sFx(k,x,y,vol){if(!sOK())return;const v=sVol(x,y,vol||.6,true);if(v<.02
     else if(k==='miracle'&&first)s=t.m==='wrath'?null:t.m==='prophet'?'bell':'choir';else if(k==='wev'&&first)s=t.w==='inv'?'alien':t.w==='mach'?'robot':'dark';
     if(s&&(first||sGap('t_'+s,gap))){if(first)SGAP['t_'+s]=performance.now();sFx(s,wx,wy,.6)}}catch(e){}
   return r}}
+/* дождь: мягкий шелест с каплями вместо резкого шипения */
+function pinkBuf(c,sec){const n=Math.floor(c.sampleRate*sec),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}return b}
+function dropBuf(c,sec){const sr=c.sampleRate,n=Math.floor(sr*sec),b=c.createBuffer(1,n,sr),d=b.getChannelData(0);const drops=Math.round(sec*380);
+  for(let k=0;k<drops;k++){const p=Math.floor(Math.random()*n),len=Math.floor(sr*(.002+Math.random()*.005)),a=.12+Math.random()*.6;for(let j=0;j<len&&p+j<n;j++)d[p+j]+=(Math.random()*2-1)*a*Math.exp(-j/(len*.22));
+    if(Math.random()<.04){const f=1800+Math.random()*2200,L=Math.floor(sr*.025);for(let j=0;j<L&&p+j<n;j++)d[p+j]+=Math.sin(j/sr*f*6.283)*.18*Math.exp(-j/(L*.22))}}
+  return b}
+function rainBed(c){const out=c.createGain();out.gain.value=0;out.connect(AU.sfx);
+  const s1=c.createBufferSource();s1.buffer=pinkBuf(c,4);s1.loop=true;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=320;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3400;lp.Q.value=.4;
+  const g1=c.createGain();g1.gain.value=.8;s1.connect(hp);hp.connect(lp);lp.connect(g1);g1.connect(out);
+  const lfo=c.createOscillator();lfo.frequency.value=.11;const lg=c.createGain();lg.gain.value=.16;lfo.connect(lg);lg.connect(g1.gain);
+  const s2=c.createBufferSource();s2.buffer=dropBuf(c,3.3);s2.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=.55;const g2=c.createGain();g2.gain.value=.3;s2.connect(bp);bp.connect(g2);g2.connect(out);
+  s1.start();s2.start();lfo.start();return out}
+function rainLevel(){const hw=innerWidth/2/cam.z,hh=innerHeight/2/cam.z,vr=Math.hypot(hw,hh),half=Math.min(innerWidth,innerHeight)/2;let L=0,st=0;
+  for(const w of weathers){if(w.k!=='rain'&&w.k!=='storm')continue;const d=Math.hypot(w.x-cam.x,w.y-cam.y);if(d>w.r+vr)continue;
+    const inside=d<w.r?1:Math.max(0,1-(d-w.r)/vr);const big=Math.min(1,w.r*cam.z/half);const l=inside*(.3+.7*big);if(l>L)L=l;if(w.k==='storm'&&l>.05)st=1}
+  return{L,st}}
+function rainSwap(){if(!AU.ctx||AU.rain2)return;try{const old=AU.beds.rain;AU.beds.rain=rainBed(AU.ctx);AU.rain2=1;if(old){old.gain.value=0;try{old.disconnect()}catch(e){}}}catch(e){}}
+{const _ai=auInit;auInit=function(){_ai();rainSwap()}}
+{const _au=auUpdate;auUpdate=function(){_au();if(!AU.ctx||AU.ctx.state!=='running'||!G)return;rainSwap();const b=AU.beds.rain;if(!b)return;const t=AU.ctx.currentTime,r=rainLevel(),near=auNear();
+  b.gain.setTargetAtTime(r.L*(.05+.32*Math.pow(near,.8))*(r.st?1.15:1),t,1)}}
 
 /* ================= 5.0: чёрная дыра и атомная бомба — держи палец, чтобы выбрать силу ================= */
 CAUSES.hole='чёрная дыра';
