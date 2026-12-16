@@ -5635,6 +5635,20 @@ function mournCities(gone){if(!gone.length)return;const ks=new Map();for(const c
   for(const[k,names]of ks){let any=0;for(const c of k.cities)if(!c.dead){c.happy=Math.max(0,(c.happy||50)-12);any=1}
     if(any&&(!k.mournY||year-k.mournY>3)){k.mournY=year;const cap=k.capital&&!k.capital.dead?k.capital:k.cities.find(c=>!c.dead);logEv(`«${k.name}» в трауре: ${names.length>1?'погибли города '+names.join(', '):'погиб город '+names[0]}. Люди боятся неба`,'minor',cap&&cap.x,cap&&cap.y)}}}
 {const _as=afterStrike;afterStrike=function(m){const before=[...m.keys()];_as(m);try{mournCities(before.filter(c=>c.dead))}catch(e){}}}
+/* армада воюет, пока есть с кем: когда в мире не осталось ни одного врага, корабль-матка забирает своих воинов и улетает.
+   Улетая по своей воле (а не сбитым), он тоже забирает воинов на борт — на земле не остаются «ничьи» пришельцы */
+function invFoes(v){for(const c of cities)if(!c.dead&&c.king!==v.k)return true;
+  for(const u of units)if(!u.dead&&u.race&&!u.veh&&!u.ship&&u.king!==v.k)return true;return false}
+function invBoard(v){for(const u of units)if(!u.dead&&u.king===v.k){u.dead=true;if(S.fx)fx.push({k:'beam',x:u.x,y:u.y,t0:performance.now()})}}
+{const _it=invasionTick;invasionTick=function(){const v=WEV.inv;
+  if(v&&!v.dead&&tick-v.t>120&&(tick-v.t)%60===30&&!invFoes(v)){v.dead=true;invBoard(v);
+    logEv('Корабль-матка забрал своих воинов и улетел в глубины космоса: в этом мире больше не с кем воевать','minor',v.x,v.y);
+    v.k.dead=true;for(const o of kings)o.wars.delete(v.k.id);return}
+  const live=v&&!v.dead;_it();if(live&&v.dead&&v.hp>0)invBoard(v)}}
+/* у испарённых, похищенных и сожжённых Звёздным копьём не остаётся тела: им не роют могил, их смерть не кормит тьму,
+   и некроманту на кладбище нечего поднимать */
+VAPOR.lance=1;VAPOR.abduct=1;
+{const _ag=addGrave;addGrave=function(c){if(VAPOR[KILL_CAUSE])return;return _ag(c)}}
 
 /* ================= 5.0+: музыка — несколько мелодий по настроению, без писка ================= */
 /* мягкий зал: хвост эха темнеет со временем, без шипения */
@@ -6056,6 +6070,532 @@ if(document.title&&EMO_TEST.test(document.title))document.title=document.title.r
 {const _id=iconDraw;const TOOL_ICN={gbeam:'sunbeam',frain:'comet',bhole:'hole',gshield:'shield',harvest:'wheat',golden:'crown',prophet:'beads',wrath:'bolt',invasion:'ufo',machines:'robot',darkness:'darkmoon'};
   iconDraw=function(c,k){const n=TOOL_ICN[k];if(n){c.width=c.height=48;const x=c.getContext('2d');x.clearRect(0,0,48,48);x.lineJoin='round';x.lineCap='round';try{ICN[n](_icH(x))}catch(e){}return}return _id(c,k)}}
 window.__ico={ICN,EMO_ICN,icoCanvas,icoURL,emiScan};
+
+/* ================= 5.0: «Летопись Демиурга» — большой лор, под текстом картины из игровой графики ================= */
+const LZM=48,LZC=24,VOIDT=255;
+const LZ={cv:null,x:null,dpr:1,W:0,H:0,z:24,ax:0,ay:0,cur:-1,prev:-1,tSw:0,ter:new Map(),built:new Map(),raf:0,lastF:0,secs:[],port:true,ready:false,saveT:0};
+/* ---------- шум для рельефа сцен ---------- */
+function lzN(x,y,s,seed){x/=s;y/=s;const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,o=seed*131;const a=hh(xi+o,yi),b=hh(xi+1+o,yi),c=hh(xi+o,yi+1),d=hh(xi+1+o,yi+1);
+  const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+const lzF=(x,y,s)=>lzN(x,y,9,s)*.6+lzN(x,y,4,s+7)*.3+lzN(x,y,2,s+13)*.1;
+/* ---------- рецепты рельефа: (dx,dy от центра, f1,f2 шумы, P) → [плитка, высота] ---------- */
+const LZR={
+  void:()=>[VOIDT,0],
+  molten:(dx,dy,f1,f2)=>{if(Math.abs(f1-.5)<.035)return[T.LAVA,.3];if(f2<.36)return[T.ASH,.2];return[f1>.62?T.MOUNT:T.HILLS,.4+f1*.6]},
+  mount:(dx,dy,f1,f2,P)=>{const v=Math.hypot(dx*.8,dy-(P.vy||2))<(P.valley||5)?-.28:0;const e=f1+(-dy)*.012+v;
+    if(e>.66)return[T.MOUNT,e>.74?.95:.6];if(e>.55)return[T.HILLS,.5];if(f2>.64)return[P.cold?T.TUNDRA:T.FOREST,.3];return[P.cold?T.TUNDRA:T.GRASS,.2]},
+  coast:(dx,dy,f1,f2,P)=>{const L=(P.land||1)+(f1-.5)*7+(P.slope?dx*P.slope:0);if(dy<L-2)return[f2>(P.forest||.62)?T.FOREST:(P.dry&&f2<.4?T.DESERT:T.GRASS),.3+f1*.3];if(dy<L)return[T.SAND,.15];if(dy<L+3)return[T.SHALLOW,0];return[T.DEEP,0]},
+  edge:(dx,dy,f1,f2,P)=>{const E=(P.edge||5)+(f1-.5)*2.2;if(dy>E)return[VOIDT,0];if(dy>E-1.2)return[T.ICE,0];if(dy<-11+(f2-.5)*4)return[f2>.6?T.FOREST:T.GRASS,.3];if(dy<-9+(f2-.5)*4)return[T.SAND,.1];return[dy>E-3?T.SHALLOW:T.DEEP,0]},
+  meadow:(dx,dy,f1,f2,P)=>{if(P.river){const rx=(P.rx||7)+Math.sin(dy*.28)*2.6+Math.sin(dy*.11+1)*1.5;if(Math.abs(dx-rx)<.9)return[T.RIVER,0]}
+    if(P.clear&&Math.hypot(dx,dy-(P.cy||0))<P.clear)return[T.GRASS,.25];return[f2>(P.forest||.63)?T.FOREST:T.GRASS,.25+f1*.25]},
+  forest:(dx,dy,f1,f2,P)=>{if(Math.hypot(dx*.9,dy-(P.cy||0))<(P.clear||4.5)+(f1-.5)*2)return[T.GRASS,.25];return[f2<.3?T.GRASS:T.FOREST,.3+f1*.2]},
+  steppe:(dx,dy,f1,f2)=>[f2<.36?T.DESERT:T.GRASS,.2+f1*.2],
+  desert:(dx,dy,f1,f2,P)=>{if(P.hills&&dy<-3+(f1-.5)*5)return[f1>.6?T.MOUNT:T.HILLS,.5];return[f2>.62?T.SAND:T.DESERT,.15+f1*.2]},
+  dead:(dx,dy,f1,f2,P)=>{if(Math.abs(dx)>(P.w||11)+(f1-.5)*4)return[f2>.6?T.FOREST:T.GRASS,.3];return[T.DEAD,.25+f1*.2]},
+  split:(dx,dy,f1,f2)=>{const b=(f1-.5)*4+Math.sin(dy*.4)*.8;if(dx<b)return[f2>.55?T.FOREST:T.GRASS,.3];return[T.DEAD,.3]},
+  ash:(dx,dy,f1,f2,P)=>{if(f2>(P.lava||.8))return[T.LAVA,.2];if(P.green&&f1>1-P.green)return[T.GRASS,.25];return[T.ASH,.2+f1*.2]},
+  crater:(dx,dy,f1,f2,P)=>{const d=Math.hypot(dx,(dy-(P.cy||0))*1.15)+(f1-.5)*1.6,R_=P.r||6;if(d<R_*.45)return[T.DEEP,0];if(d<R_)return[T.SHALLOW,0];if(d<R_+1.3)return[T.HILLS,.6];
+    if(P.green&&f2>1-P.green)return[f2>.85?T.FOREST:T.GRASS,.3];return[T.ASH,.2]},
+  town:(dx,dy,f1,f2,P)=>{if(P.coast&&dy>(P.coast)+(f1-.5)*3)return[dy>(P.coast)+3?T.DEEP:T.SHALLOW,0];if(P.coast&&dy>(P.coast)-1+(f1-.5)*3)return[T.SAND,.1];
+    if(Math.hypot(dx,dy)>(P.r||9)&&f2>.66)return[T.FOREST,.3];if(P.hills&&dy<-6+(f1-.5)*4)return[f1>.62?T.MOUNT:T.HILLS,.6];return[P.dry&&f2<.33?T.DESERT:T.GRASS,.25]},
+  tundra:(dx,dy,f1,f2)=>{if(f1>.66)return[T.MOUNT,.95];return[f2>.55?T.SNOW:T.TUNDRA,.3]},
+  island:(dx,dy,f1,f2,P)=>{const d=Math.hypot(dx,dy*1.2)+(f1-.5)*6;const R_=P.r||8;if(d<R_-1.5)return[f2>.6?T.FOREST:T.GRASS,.3];if(d<R_)return[T.SAND,.1];if(d<R_+2.5)return[T.SHALLOW,0];return[T.DEEP,0]},
+  battle:(dx,dy,f1,f2)=>[f2>.74?T.ASH:f2<.26?T.DESERT:T.GRASS,.25]};
+function lzPaint(t,hg,w,h,cold){const sv={W,H,N,G,ore};const bw=w*TS,bh=h*TS,buf=new Uint8ClampedArray(bw*bh*4);
+  try{W=w;H=h;N=w*h;G={t,h:hg,m:new Float32Array(N),cold,out:null};ore=new Uint8Array(N);for(let i=0;i<N;i++)paintInto(i,buf,bw,bh,0,0)}
+  finally{W=sv.W;H=sv.H;N=sv.N;G=sv.G;ore=sv.ore}
+  const cv=document.createElement('canvas');cv.width=bw;cv.height=bh;cv.getContext('2d').putImageData(new ImageData(buf,bw,bh),0,0);return cv}
+function lzTerrain(sc){const key=JSON.stringify(sc.t||['void']);let e=LZ.ter.get(key);if(e){LZ.ter.delete(key);LZ.ter.set(key,e);return e}
+  const[rn,seed=1,P={}]=sc.t||['void'];const f=LZR[rn]||LZR.meadow;const n=LZM*LZM,t=new Uint8Array(n),hg=new Float32Array(n);let nv=0;
+  for(let y=0;y<LZM;y++)for(let x=0;x<LZM;x++){const i=y*LZM+x;const f1=lzF(x,y,seed),f2=lzF(x+40,y+17,seed+3);const r=f(x-LZC,y-LZC,f1,f2,P);t[i]=r[0];hg[i]=r[1]==null?f1:r[1];if(r[0]===VOIDT)nv++}
+  let cv=null;if(nv<n){const tv=t.slice();for(let i=0;i<n;i++)if(tv[i]===VOIDT)tv[i]=T.DEEP;cv=lzPaint(tv,hg,LZM,LZM,!!P.cold);
+    if(nv){const x=cv.getContext('2d'),im=x.getImageData(0,0,cv.width,cv.height),d=im.data;for(let y=0;y<LZM;y++)for(let X=0;X<LZM;X++){if(t[y*LZM+X]!==VOIDT)continue;
+        for(let py=0;py<TS;py++)for(let px=0;px<TS;px++){const o=((y*TS+py)*cv.width+X*TS+px)*4;d[o+3]=0}}x.putImageData(im,0,0)}}
+  e={cv,t};LZ.ter.set(key,e);while(LZ.ter.size>7)LZ.ter.delete(LZ.ter.keys().next().value);return e}
+/* ---------- участники сцен: люди, дома, звери, чудовища, машины ---------- */
+const LZ_LIFE={human:70,elf:400,dwarf:220,orc:60,alien:150,undead:1e9};
+function lzUnit(race,o,id){const kc=o.col||(RACES[race]?RACES[race].col:'#888');return{id,race,sex:o.f?'f':o.m?'m':(id%3?'m':'f'),age:o.age!=null?o.age:24+(id%23),life:LZ_LIFE[race]||70,job:o.job||'artisan',weapon:o.w||null,hero:o.hero?1:0,great:0,
+  cmp:o.sol?1:0,trade:o.trade?1:0,king:{col:kc,era:o.era!=null?o.era:1},dir:o.d||1,ukind:race==='undead'?(o.uk||'zomb'):undefined,umage:o.mage?1:0,swing:0,mv:0,th:o.th||null,ogiant:o.giant?1:0,big:o.big?1:0,robot:o.robot?1:0}}
+function lzBuild(sc){let e=LZ.built.get(sc);if(e)return e;let id=1000+(sc.n||0)*211;const A=[];
+  for(const a of sc.a||[]){const last=a[a.length-1],o=last&&typeof last==='object'&&!Array.isArray(last)?last:{};const k=a[0];const q={k,x:a[1],y:a[2],o,id:id++};
+    if(k==='p'){q.race=a[3];q.u=lzUnit(a[3],o,q.id)}
+    else if(k==='b'){q.type=a[3];q.race=a[4]||'human';q.c={race:q.race,level:o.lv||2,king:{era:o.era!=null?o.era:1,col:o.col||(RACES[q.race]?RACES[q.race].col:'#888')},buildings:[],vpop:0,pop:60};q.b={type:q.type,x:0,y:0,v:o.v!=null?o.v:hh(q.id,3),hp:1,mhp:1}}
+    else if(k==='a'){q.sp=a[3]}else if(k==='m'){q.mt=a[3]}else if(k==='v'){q.w=a[3]}else if(k==='r'){q.rk=a[3]}
+    else if(k==='glow'){q.r=a[3];q.c=a[4]}else if(k==='portal'){q.c=a[3];q.s=a[4]||1}else if(k==='hole'){q.R=a[3]}else if(k==='mush'||k==='fire'||k==='smoke'){q.s=a[3]||1}
+    else if(k==='beam'){q.len=a[3];q.c=a[4]}else if(k==='ico'){q.name=a[3];q.s=a[4]||1}else if(k==='spirit'){q.race=a[3];q.c=a[4];q.u=lzUnit(a[3],o,q.id)}else if(k==='tent'){q.c=a[3]}
+    else if(k==='road'||k==='rail'){q.pts=a.slice(1).filter(v=>typeof v==='number')}else if(k==='field'){q.w=a[3];q.h=a[4];q.c=a[5]}
+    A.push(q)}
+  e=A;LZ.built.set(sc,e);return e}
+const lzTri=t=>{t=t-Math.floor(t);return t<.5?t*2:2-t*2};
+function lzPos(q,t){let x=q.x,y=q.y,d=q.o.d||1,moving=false;const m=q.o.mv;if(m){const P=m[2]||6,ph=(q.id*.37)%1,u=lzTri(t/P+ph),v=(t/P+ph)%1;x+=m[0]*u;y+=m[1]*u;moving=true;const dir=v<.5?1:-1;if(m[0])d=Math.sign(m[0])*dir}
+  if(q.o.bob)y+=Math.sin(t*2+q.id)*.12;return{x,y,d,moving}}
+/* экран: X = ax + x*z, Y = ay + y*z (x,y — клетки от центра сцены) */
+const lzS=(x,y)=>({x:LZ.ax+x*LZ.z,y:LZ.ay+y*LZ.z});
+function lzGlow(x,X,Y,r,c,a){const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');x.globalCompositeOperation='lighter';const sa=x.globalAlpha;x.globalAlpha=sa*(a==null?1:a);x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2);x.globalAlpha=sa;x.globalCompositeOperation='source-over'}
+const LZ_AS={p:1.45,spirit:1.45,a:1.4,m:1.15,v:1.3,r:1.3,b:1.12,grave:1.25,tent:1.25,egg:1.3};
+function lzDrawActor(x,q,t){const z0=LZ.z,k=q.k,z=z0*(LZ_AS[k]||1),us=z/18,p0=lzPos(q,t),p=lzS(p0.x,p0.y),o=q.o;
+  if(o.a!=null)x.globalAlpha*=o.a;
+  if(k==='p'||k==='spirit'){const u=q.u;u.dir=p0.d;const race=q.race;const s=us*(o.s||1)*(u.age<5?.8:u.age<14?1:o.giant?1.75:race==='orc'?1.08:1)*(u.ukind&&UKIND[u.ukind]?UKIND[u.ukind].sc:1);
+    const fr=p0.moving?((t*7+q.id)|0)&1:0;u.swing=o.sw&&Math.sin(t*6+q.id)>.4?1:0;
+    if(o.lay){x.save();x.translate(p.x,p.y-2*s);x.rotate(-Math.PI/2*(p0.d>0?1:-1));const sv=ctx;ctx=x;try{drawPerson(u,0,6*s,s,0)}finally{ctx=sv}x.restore();return}
+    if(k==='spirit'){x.save();x.globalAlpha*=.8}
+    x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(p.x,p.y,3.4*s,1*s,0,0,7);x.fill();
+    const bob=p0.moving&&fr?-.5*s:0;const sv=ctx;ctx=x;try{drawPerson(u,p.x,p.y+bob,s,fr);if(u.weapon||u.job)drawWeapon(u,p.x,p.y+bob,s,u.dir)}catch(e){}finally{ctx=sv}
+    if(k==='spirit'){x.restore();x.save();x.globalCompositeOperation='lighter';x.globalAlpha*=.35;const sv2=ctx;ctx=x;try{drawPerson(u,p.x,p.y+bob,s,fr)}catch(e){}finally{ctx=sv2}x.restore()}
+    if((u.ukind==='dk'||u.ukind==='giant')){x.fillStyle='#ff3030';x.fillRect(p.x-1.6*s*u.dir,p.y-11.6*s+bob,1*s,.8*s);x.fillRect(p.x+.4*s*u.dir,p.y-11.6*s+bob,1*s,.8*s)}
+    if(u.robot){x.fillStyle='rgba(150,170,190,.55)';x.fillRect(p.x-3.5*s,p.y-13*s+bob,7*s,12*s);x.fillStyle='#ff3d3d';x.fillRect(p.x-1.5*s,p.y-11.5*s+bob,3*s,.9*s)}
+    if(u.hero){const sy=p.y-17*s+bob;x.fillStyle='#f0c24b';x.strokeStyle='#5a3a00';x.lineWidth=Math.max(1,s*.4);x.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI/5-Math.PI/2,rr=(j%2?1.1:2.6)*s;x.lineTo(p.x+Math.cos(a)*rr,sy+Math.sin(a)*rr)}x.closePath();x.fill();x.stroke()}
+    if(o.th){const bx=p.x+4.5*s,by=p.y-19*s+bob;x.fillStyle='#ffffffe6';x.beginPath();x.arc(bx,by,3.3*s,0,7);x.fill();x.beginPath();x.moveTo(bx-2*s,by+2*s);x.lineTo(bx-3*s,by+4.2*s);x.lineTo(bx-.4*s,by+2.8*s);x.fill();
+      try{x.drawImage(icoCanvas(o.th,64),bx-2.6*s,by-2.6*s,5.2*s,5.2*s)}catch(e){}}
+    return}
+  if(k==='b'){const sp=buildingSprite(q.b,q.c),[bw,bh]=bSize(q.b,q.c),W_=bw*z*(o.s||1),H_=bh*z*(o.s||1);x.fillStyle='rgba(0,0,0,.27)';x.beginPath();x.ellipse(p.x,p.y-z*.05,W_*.48,z*.18,0,0,7);x.fill();
+    x.drawImage(sp,p.x-W_/2,p.y-H_,W_,H_);if(o.burn){const sv=ctx;ctx=x;try{for(let j=0;j<3;j++)flame(p.x+(hh(q.id,j)-.5)*W_*.7,p.y-H_*(.25+hh(j,q.id)*.5),z*.42,t,q.id*1.3+j*2.1)}finally{ctx=sv}}
+    return}
+  if(k==='a'){const fr=p0.moving?((t*6+q.id)|0)&1:0;const sp=animalSprite(q.sp,fr),s=us*(o.s||1);x.save();x.translate(p.x,p.y);if(o.dead)x.rotate(Math.PI/2*.95);x.scale(p0.d<0?-1:1,1);
+    x.drawImage(sp,-6*s,-8.5*s,12*s,9*s);x.restore();return}
+  if(k==='m'){const m={t:q.mt,x:0,y:0,dir:p0.d,mode:o.fly?'fly':'rest',hp:1,mhp:1,id:q.id,sc:o.s||1,fly:o.fly?1:0,ft:o.fly?1:0};const sv={x:cam.x,y:cam.y,z:cam.z};
+    try{const zz=6.9;m.sc=(o.s||1)*z/zz;cam.z=zz;cam.x=-(p.x-innerWidth/2)/zz;cam.y=-(p.y-innerHeight/2)/zz;drawMonster(x,m,zz,t)}catch(e){}finally{cam.x=sv.x;cam.y=sv.y;cam.z=sv.z}return}
+  if(k==='v'){const u={weapon:q.w,dir:p0.d,king:{col:o.col||'#3f6fd0'},cd:0,id:q.id,mv:p0.moving?1:0,x:0,y:0,hp:1,mhp:1,veh:1,ship:q.w==='ship'};const sv=ctx;ctx=x;try{drawVehicle(u,p.x,p.y,us*.9*(o.s||1),t)}catch(e){}finally{ctx=sv}return}
+  if(k==='r'){x.save();try{drawRide(x,p.x,p.y,z*(o.s||1),q.rk,o.col||'#3f6fd0',p0.d,t)}catch(e){}x.restore();return}
+  if(k==='fire'){const sv=ctx;ctx=x;try{for(let j=0;j<3;j++)flame(p.x+(j-1)*z*.25*q.s,p.y,z*.45*q.s,t,q.id+j*2.1)}finally{ctx=sv}lzGlow(x,p.x,p.y-z*.4*q.s,z*1.6*q.s,'rgba(255,150,60,.55)',1);return}
+  if(k==='glow'){lzGlow(x,p.x,p.y,q.r*z*(1+.08*Math.sin(t*2+q.id)),q.c,1);return}
+  if(k==='grave'){const s=z/8;x.fillStyle='#8f8a92';x.fillRect(p.x-2*s,p.y-6*s,4*s,6*s);x.fillStyle='#b8b2bc';x.fillRect(p.x-2*s,p.y-6*s,4*s,1*s);x.fillStyle='#5a5560';x.fillRect(p.x-.5*s,p.y-5*s,1*s,3*s);x.fillRect(p.x-1.5*s,p.y-4.2*s,3*s,1*s);
+    x.fillStyle='rgba(60,40,30,.5)';x.fillRect(p.x-2.6*s,p.y,5.2*s,1.2*s);return}
+  if(k==='portal'){const r=z*1.25*q.s,rgb=q.c==='green'?'120,255,170':'160,96,255';const g=x.createRadialGradient(p.x,p.y-r,0,p.x,p.y-r,r*1.4);g.addColorStop(0,`rgba(${rgb},.9)`);g.addColorStop(.55,`rgba(${rgb},.35)`);g.addColorStop(1,`rgba(${rgb},0)`);
+    x.fillStyle=g;x.beginPath();x.ellipse(p.x,p.y-r,r*.8,r*1.2,0,0,7);x.fill();x.strokeStyle=`rgba(${rgb},.95)`;x.lineWidth=Math.max(1.5,z*.12);x.beginPath();x.ellipse(p.x,p.y-r,r*.7,r*1.1,0,0,7);x.stroke();
+    for(let j=0;j<6;j++){const a=t*1.6+j*1.05;x.fillStyle=`rgba(${rgb},.8)`;x.fillRect(p.x+Math.cos(a)*r*.7,p.y-r+Math.sin(a)*r*1.1,z*.12,z*.12)}return}
+  if(k==='hole'){try{drawHoleBody(x,p,q.R*z,z,t,1)}catch(e){lzGlow(x,p.x,p.y,q.R*z*1.5,'rgba(160,90,255,.8)',1);x.fillStyle='#000';x.beginPath();x.arc(p.x,p.y,q.R*z*.45,0,7);x.fill()}return}
+  if(k==='mush'){const s=z*q.s,ph=(t*.05)%1;const g=x.createRadialGradient(p.x,p.y-s*3,0,p.x,p.y-s*3,s*4);g.addColorStop(0,'rgba(255,240,200,.9)');g.addColorStop(.3,'rgba(255,150,60,.75)');g.addColorStop(1,'rgba(90,60,50,0)');
+    x.fillStyle='rgba(120,100,90,.85)';x.fillRect(p.x-s*.45,p.y-s*3,s*.9,s*3);x.fillStyle=g;x.beginPath();x.ellipse(p.x,p.y-s*3.4,s*2.6,s*1.5,0,0,7);x.fill();x.fillStyle='rgba(140,120,110,.7)';x.beginPath();x.ellipse(p.x,p.y-s*3.6,s*2.2,s*1.0,0,Math.PI,0);x.fill();
+    lzGlow(x,p.x,p.y-s*1.5,s*4,'rgba(255,170,80,.45)',1);x.fillStyle='rgba(110,95,90,.6)';x.beginPath();x.ellipse(p.x,p.y,s*3.2,s*.6,0,0,7);x.fill();return}
+  if(k==='beam'){const top=p.y-q.len*z,w=z*.5*(1+.15*Math.sin(t*9));const g=x.createLinearGradient(0,top,0,p.y);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.15,q.c);g.addColorStop(1,q.c);x.globalCompositeOperation='lighter';
+    x.fillStyle=g;x.fillRect(p.x-w/2,top,w,p.y-top);x.globalCompositeOperation='source-over';lzGlow(x,p.x,p.y,z*1.4,q.c,1);return}
+  if(k==='ico'){const s=z*q.s;if(o.g)lzGlow(x,p.x,p.y,s*1.1,o.g,.9);x.drawImage(icoCanvas(q.name,128),p.x-s/2,p.y-s/2,s,s);return}
+  if(k==='egg'){const s=z/8;x.fillStyle='#e8dcc0';x.beginPath();x.ellipse(p.x,p.y-2.4*s,1.8*s,2.4*s,0,0,7);x.fill();x.fillStyle='#b8322a';x.fillRect(p.x-1*s,p.y-3*s,1*s,1*s);x.fillRect(p.x+.4*s,p.y-1.6*s,.8*s,.8*s);return}
+  if(k==='tent'){const s=z/8;x.fillStyle=q.c||'#a8885a';x.beginPath();x.moveTo(p.x-5*s,p.y);x.lineTo(p.x,p.y-8*s);x.lineTo(p.x+5*s,p.y);x.closePath();x.fill();x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.moveTo(p.x,p.y-8*s);x.lineTo(p.x+5*s,p.y);x.lineTo(p.x+1*s,p.y);x.closePath();x.fill();
+    x.fillStyle='#3a2a1c';x.beginPath();x.moveTo(p.x-1.4*s,p.y);x.lineTo(p.x,p.y-3.4*s);x.lineTo(p.x+1.4*s,p.y);x.fill();x.fillStyle='#6b4a2a';x.fillRect(p.x-.3*s,p.y-10*s,.6*s,2.4*s);return}
+  if(k==='smoke'){for(let j=0;j<6;j++){const ph=(t*.25+j/6)%1;x.fillStyle=`rgba(${o.c||'120,115,110'},${.45*(1-ph)})`;x.beginPath();x.arc(p.x+Math.sin(ph*5+j)*z*.4*q.s,p.y-ph*z*3.5*q.s,z*(.3+ph*.7)*q.s,0,7);x.fill()}return}
+  if(k==='rocket'){const s=z/8,fly=o.fly?((t*.12)%1):0,ry=p.y-fly*z*14;x.fillStyle='#e8ecf0';x.fillRect(p.x-1.6*s,ry-14*s,3.2*s,11*s);x.fillStyle='#c8442a';x.beginPath();x.moveTo(p.x-1.6*s,ry-14*s);x.lineTo(p.x,ry-18*s);x.lineTo(p.x+1.6*s,ry-14*s);x.fill();
+    x.fillRect(p.x-3.4*s,ry-5*s,1.8*s,3*s);x.fillRect(p.x+1.6*s,ry-5*s,1.8*s,3*s);const sv=ctx;ctx=x;try{flame(p.x,ry-1*s,z*.5,t,q.id)}finally{ctx=sv}if(o.fly)lzGlow(x,p.x,ry,z*2,'rgba(255,170,80,.6)',1);
+    if(!o.fly||fly<.15){x.fillStyle='rgba(200,200,200,.5)';for(let j=0;j<5;j++){x.beginPath();x.arc(p.x+(j-2)*z*.6,p.y,z*.5,0,7);x.fill()}}return}
+  if(k==='train'){const s=z/8,mv=o.mv?0:0;const X=p.x,Y=p.y;const car=(cx,c)=>{x.fillStyle=c;x.fillRect(cx-5*s,Y-6*s,10*s,5*s);x.fillStyle='#2a3440';x.beginPath();x.arc(cx-3*s,Y-1*s,1.4*s,0,7);x.arc(cx+3*s,Y-1*s,1.4*s,0,7);x.fill();x.fillStyle='#ffe08a';x.fillRect(cx-3.5*s,Y-5*s,2*s,1.6*s);x.fillRect(cx+1.5*s,Y-5*s,2*s,1.6*s)};
+    x.fillStyle='#2a3440';x.fillRect(X+4*s,Y-9*s,6*s,8*s);x.fillStyle='#c8442a';x.fillRect(X-6*s,Y-7*s,10*s,6*s);x.fillStyle='#2a3440';x.fillRect(X-5*s,Y-11*s,2.4*s,4*s);x.beginPath();x.arc(X-3*s,Y-1*s,1.6*s,0,7);x.arc(X+1*s,Y-1*s,1.6*s,0,7);x.arc(X+7*s,Y-1*s,1.6*s,0,7);x.fill();
+    for(let j=1;j<=3;j++)car(X-6*s-j*11*s,j%2?'#6a7a8a':'#8a5a3a');for(let j=0;j<5;j++){const ph=(t*.5+j/5)%1;x.fillStyle=`rgba(220,220,225,${.6*(1-ph)})`;x.beginPath();x.arc(X-4*s-ph*14*s,Y-12*s-ph*10*s,(1.4+ph*3)*s,0,7);x.fill()}return}
+  if(k==='road'||k==='rail'){const P=q.pts;if(P.length<4)return;x.lineCap='round';x.lineJoin='round';x.beginPath();for(let j=0;j<P.length;j+=2){const s_=lzS(P[j],P[j+1]);j?x.lineTo(s_.x,s_.y):x.moveTo(s_.x,s_.y)}
+    if(k==='road'){x.strokeStyle='rgba(120,92,60,.75)';x.lineWidth=z*.42;x.stroke();x.strokeStyle='rgba(160,130,90,.55)';x.lineWidth=z*.22;x.stroke()}
+    else{x.strokeStyle='#6b5a48';x.lineWidth=z*.36;x.setLineDash([z*.12,z*.22]);x.stroke();x.setLineDash([]);x.strokeStyle='#9aa3ad';x.lineWidth=Math.max(1,z*.06);x.stroke()}return}
+  if(k==='field'){const a=lzS(q.x,q.y),w=q.w*z,h=q.h*z;x.fillStyle=q.c||'#c8a44a';x.fillRect(a.x,a.y,w,h);x.fillStyle='rgba(90,70,30,.35)';for(let j=0;j<q.h*3;j++)x.fillRect(a.x,a.y+j*z/3,w,Math.max(1,z*.06));return}}
+const LZ_EM={glow:1,fire:1,beam:1,portal:1,mush:1,hole:1,rocket:1,ico:1};
+function lzHalo(x,q,t){const z=LZ.z*(LZ_AS[q.k]||1),us=z/18,p0=lzPos(q,t),p=lzS(p0.x,p0.y),o=q.o;const s=us*(o.s||1);
+  if(q.k==='spirit')lzGlow(x,p.x,p.y-9*s,14*s,q.c,.7);
+  if(q.k==='p'){if(o.g)lzGlow(x,p.x,p.y-8*s,10*s,o.g,.5);if(q.u&&q.u.ukind==='lich')lzGlow(x,p.x,p.y-8*s,11*s,'rgba(170,100,255,.7)',.8)}
+  if(q.k==='b'&&o.lit){const sp=q.b,[bw,bh]=bSize(sp,q.c),W_=bw*z*(o.s||1),H_=bh*z*(o.s||1);lzGlow(x,p.x,p.y-H_*.45,W_*.9,'rgba(255,200,110,.35)',1);x.fillStyle='rgba(255,220,140,.95)';for(let j=0;j<3;j++)x.fillRect(p.x-W_*.3+j*W_*.25,p.y-H_*.45,Math.max(1.5,z*.09),Math.max(1.5,z*.11))}}
+/* ---------- небо, погода, частицы ---------- */
+function lzBackdrop(x,sc,t){const W_=LZ.W,H_=LZ.H;const sky=sc.sky||'day';const ter=sc.t&&sc.t[0];
+  if(ter==='void'||sc.voidBg||sky==='void'){x.fillStyle='#04050b';x.fillRect(0,0,W_,H_);lzStars(x,t,160,1);if(sc.fx&&sc.fx.includes('nebula'))lzNebula(x,t)}
+  else{x.fillStyle='#0b0d12';x.fillRect(0,0,W_,H_)}}
+function lzStars(x,t,n,al){const W_=LZ.W,H_=LZ.H;for(let k=0;k<n;k++){const a=al*(.35+.65*Math.abs(Math.sin(t*1.3+k*1.7)));x.fillStyle=`rgba(${k%7?'255,255,255':'255,220,170'},${a})`;const s=k%11===0?2.2:1.3;x.fillRect(hh(k,7)*W_,hh(7,k)*H_,s,s)}}
+function lzNebula(x,t){const W_=LZ.W,H_=LZ.H;for(let k=0;k<5;k++){const X=W_*(.2+hh(k,3)*.6)+Math.sin(t*.1+k)*20,Y=H_*(.45+hh(3,k)*.4),r=Math.min(W_,H_)*(.25+hh(k,9)*.25);
+  lzGlow(x,X,Y,r,['rgba(120,90,200,.25)','rgba(60,120,200,.22)','rgba(200,120,90,.18)'][k%3],1)}}
+function lzTint(x,sc){const sky=sc.sky||'day';const W_=LZ.W,H_=LZ.H;const M={night:['#34407a',.62],dusk:['#b0707a',.5],dawn:['#e0a888',.35],dark:['#5a3a72',.62],ash:['#8a7a70',.45],fog:['#c8ccd4',.25]};
+  const m=M[sky];if(!m)return;x.globalCompositeOperation='multiply';const sa=x.globalAlpha;x.globalAlpha=sa*m[1]+(1-m[1])*0;x.fillStyle=m[0];x.fillRect(0,0,W_,H_);x.globalAlpha=sa;x.globalCompositeOperation='source-over';
+  if(sky==='dawn'||sky==='dusk')lzGlow(x,W_*.5,LZ.ay-LZ.z*10,Math.max(W_,H_)*.7,sky==='dawn'?'rgba(255,190,120,.35)':'rgba(255,120,90,.3)',1)}
+function lzFx(x,sc,t){const W_=LZ.W,H_=LZ.H,z=LZ.z,F=sc.fx||[];
+  for(const f of F){
+    if(f==='stars'&&sc.t&&sc.t[0]!=='void')lzStars(x,t,90,.85);
+    else if(f==='rain'){x.strokeStyle='rgba(170,195,230,.45)';x.lineWidth=1;x.beginPath();for(let k=0;k<140;k++){const X=(hh(k,1)*W_+t*40)%W_,Y=(hh(1,k)*H_+t*(380+hh(k,5)*120))%H_;x.moveTo(X,Y);x.lineTo(X-3,Y+12)}x.stroke()}
+    else if(f==='snow'){x.fillStyle='rgba(245,248,255,.85)';for(let k=0;k<120;k++){const X=(hh(k,2)*W_+Math.sin(t+k)*12+t*10)%W_,Y=(hh(2,k)*H_+t*(30+hh(k,6)*30))%H_;x.fillRect(X,Y,2,2)}}
+    else if(f==='ash'){x.fillStyle='rgba(180,170,160,.6)';for(let k=0;k<90;k++){const X=(hh(k,3)*W_+Math.sin(t*.7+k)*15)%W_,Y=(hh(3,k)*H_+t*(18+hh(k,4)*14))%H_;x.fillRect(X,Y,2,2)}}
+    else if(f==='embers'){for(let k=0;k<60;k++){const ph=(t*.18+hh(k,4))%1;const X=LZ.ax+(hh(k,5)-.5)*z*14+Math.sin(t+k)*z*.4,Y=LZ.ay+z*4-ph*z*16;x.fillStyle=`rgba(255,${140+(k%3)*40},60,${.9*(1-ph)})`;x.fillRect(X,Y,2,2)}}
+    else if(f==='green'||f==='violet'||f==='gold'||f==='blue'){const c=f==='green'?'190,255,200':f==='violet'?'190,130,255':f==='gold'?'255,225,140':'150,210,255';for(let k=0;k<50;k++){const ph=(t*.22+hh(k,8))%1;const X=LZ.ax+(hh(k,9)-.5)*z*15,Y=LZ.ay+z*(5-ph*12)+(hh(9,k)-.5)*z*3;x.fillStyle=`rgba(${c},${Math.sin(ph*Math.PI)*.95})`;x.fillRect(X,Y,2.4,2.4)}}
+    else if(f==='starfall'){for(let k=0;k<24;k++){const ph=(t*.3+hh(k,11))%1;const X=LZ.ax+(hh(k,12)-.5)*z*8,Y=LZ.ay-z*14+ph*z*14;x.fillStyle=`rgba(255,250,220,${Math.sin(ph*Math.PI)})`;x.fillRect(X,Y,2,5)}}
+    else if(f==='lightning'){const ph=(t*.35)%1;if(ph<.06){x.fillStyle=`rgba(220,230,255,${.35*(1-ph/.06)})`;x.fillRect(0,0,W_,H_);const X=LZ.ax+(hh((t*.35)|0,3)-.5)*z*10;x.strokeStyle='#f4f8ff';x.lineWidth=2;x.beginPath();let Y=LZ.ay-z*16,XX=X;x.moveTo(XX,Y);while(Y<LZ.ay){Y+=z*1.2;XX+=(hh(Y|0,(t*.35)|0)-.5)*z*1.6;x.lineTo(XX,Y)}x.stroke()}}
+    else if(f==='sun'){lzGlow(x,LZ.ax+z*4,LZ.ay-z*7,z*10,'rgba(255,230,160,.4)',1)}
+    else if(f==='sunrise'){const Y=LZ.ay-z*(LZ.port?7:8);lzGlow(x,LZ.ax+z*3,Y,z*13,'rgba(255,190,110,.42)',1)}
+    else if(f==='daynight'){const g=x.createLinearGradient(LZ.ax-z*6,0,LZ.ax+z*6,0);g.addColorStop(0,'rgba(255,236,190,0)');g.addColorStop(.45,'rgba(40,50,110,0)');g.addColorStop(.62,'rgba(20,28,70,.55)');g.addColorStop(1,'rgba(10,14,40,.72)');x.fillStyle=g;x.fillRect(0,0,W_,H_);lzGlow(x,LZ.ax-z*4,LZ.ay-z*2,z*7,'rgba(255,220,150,.35)',1);lzStars(x,t,40,.5)}
+    else if(f==='moon'){lzGlow(x,LZ.ax-z*4.5,LZ.ay-z*7,z*8,'rgba(190,205,255,.3)',1)}
+    else if(f==='eclipse'){const X=LZ.ax+z*2,Y=LZ.ay-z*(LZ.port?5.2:7);lzGlow(x,X,Y,z*4,'rgba(200,170,255,.55)',1);x.fillStyle='#050308';x.beginPath();x.arc(X,Y,z*1.5,0,7);x.fill();x.strokeStyle='rgba(255,230,200,.8)';x.lineWidth=2;x.beginPath();x.arc(X,Y,z*1.55,0,7);x.stroke()}
+    else if(f==='clouds'){for(let k=0;k<6;k++){const X=((hh(k,13)*W_+t*(8+k*2))%(W_+300))-150,Y=LZ.ay-z*(9+hh(13,k)*7);x.fillStyle='rgba(235,240,248,.32)';x.beginPath();x.ellipse(X,Y,z*3,z*.9,0,0,7);x.ellipse(X+z*1.6,Y-z*.4,z*2,z*.8,0,0,7);x.fill()}}
+    else if(f==='fog'){for(let k=0;k<6;k++){const X=((hh(k,15)*W_+t*(5+k))%(W_+400))-200,Y=LZ.ay+z*(hh(15,k)*8-5);const g=x.createRadialGradient(X,Y,0,X,Y,z*5);g.addColorStop(0,'rgba(215,222,235,.16)');g.addColorStop(1,'rgba(215,222,235,0)');x.fillStyle=g;x.fillRect(X-z*5,Y-z*5,z*10,z*10)}}
+    else if(f==='nebula'&&sc.t&&sc.t[0]!=='void')lzNebula(x,t);
+    else if(f==='dust'){for(let k=0;k<80;k++){const ph=(t*.05+hh(k,16))%1;const X=W_*hh(k,17)+Math.sin(t*.3+k)*30,Y=H_*(1-ph);x.fillStyle=`rgba(255,240,200,${.5*Math.sin(ph*Math.PI)})`;x.fillRect(X,Y,1.6,1.6)}}
+    else if(f==='redsky'){x.globalCompositeOperation='multiply';x.fillStyle='rgba(200,90,70,.45)';x.fillRect(0,0,W_,H_);x.globalCompositeOperation='source-over'}
+  }}
+function lzScene(sc,t,alpha){const x=LZ.x;x.save();x.globalAlpha=alpha;lzBackdrop(x,sc,t);
+  if(sc.t&&sc.t[0]!=='void'){const e=lzTerrain(sc);if(e.cv){x.imageSmoothingEnabled=false;x.drawImage(e.cv,LZ.ax-LZC*LZ.z,LZ.ay-LZC*LZ.z,LZM*LZ.z,LZM*LZ.z)}}
+  const A=lzBuild(sc);x.imageSmoothingEnabled=false;
+  for(const q of A)if(q.k==='road'||q.k==='rail'||q.k==='field')lzDrawActor(x,q,t);
+  const L=A.filter(q=>q.k!=='road'&&q.k!=='rail'&&q.k!=='field').map(q=>({q,y:(q.o.top?1e3:0)+lzPos(q,t).y})).sort((a,b)=>a.y-b.y);
+  for(const{q}of L){if(LZ_EM[q.k]&&!q.o.solid)continue;const sa=x.globalAlpha;try{lzDrawActor(x,q,t)}catch(e){}x.globalAlpha=sa}
+  lzTint(x,sc);
+  for(const{q}of L){const sa=x.globalAlpha;try{if(LZ_EM[q.k]&&!q.o.solid)lzDrawActor(x,q,t);else lzHalo(x,q,t)}catch(e){}x.globalAlpha=sa}
+  lzFx(x,sc,t);x.restore()}
+/* ---------- кадр ---------- */
+function lzResize(){const cv=LZ.cv;const dpr=Math.min(2,window.devicePixelRatio||1),W_=innerWidth,H_=innerHeight;if(cv.width!==Math.round(W_*dpr)||cv.height!==Math.round(H_*dpr)){cv.width=Math.round(W_*dpr);cv.height=Math.round(H_*dpr)}
+  LZ.dpr=dpr;LZ.W=W_;LZ.H=H_;LZ.port=H_>=W_*1.05;let z;if(LZ.port){z=W_/12.5;LZ.ax=W_/2;LZ.ay=H_*.74}else{z=Math.min(W_*.52,H_*1.2)/13;LZ.ax=W_*.7;LZ.ay=H_*.6}
+  z=Math.max(14,Math.round(z*dpr/8)*8/dpr);LZ.z=z}
+function lzFrame(now){LZ.raf=0;const sec=document.getElementById('lore');if(!sec||!sec.classList.contains('on')){LZ.on=false;return}
+  LZ.raf=requestAnimationFrame(lzFrame);if(now-LZ.lastF<30)return;LZ.lastF=now;lzResize();const x=LZ.x,t=now/1000;x.setTransform(LZ.dpr,0,0,LZ.dpr,0,0);
+  const cur=LORE5[LZ.cur]||LORE5[0],prev=LZ.prev>=0?LORE5[LZ.prev]:null;const f=Math.min(1,(now-LZ.tSw)/900);
+  if(prev&&f<1){lzScene(prev.sc,t,1);lzScene(cur.sc,t,f)}else lzScene(cur.sc,t,1);
+  /* затемнение под текстом */
+  const W_=LZ.W,H_=LZ.H;if(LZ.port){const g=x.createLinearGradient(0,0,0,H_);g.addColorStop(0,'rgba(6,6,10,.9)');g.addColorStop(.42,'rgba(6,6,10,.78)');g.addColorStop(.56,'rgba(6,6,10,.25)');g.addColorStop(.64,'rgba(6,6,10,0)');x.fillStyle=g;x.fillRect(0,0,W_,H_)}
+  else{const tw=Math.min(W_*.46,620);const g=x.createLinearGradient(0,0,W_,0);g.addColorStop(0,'rgba(6,6,10,.88)');g.addColorStop(tw/W_,'rgba(6,6,10,.72)');g.addColorStop(Math.min(.99,(tw+140)/W_),'rgba(6,6,10,0)');x.fillStyle=g;x.fillRect(0,0,W_,H_)}
+  const v=x.createRadialGradient(LZ.ax,LZ.ay,Math.min(W_,H_)*.25,LZ.ax,LZ.ay,Math.max(W_,H_)*.85);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.5)');x.fillStyle=v;x.fillRect(0,0,W_,H_)}
+/* ---------- текст и прокрутка ---------- */
+const LZ_ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV'];
+function lzEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function lzHTML(){let h=`<div class="lz-title" id="lzTop"><div class="orn">✦ ✦ ✦</div><h1>Летопись Демиурга</h1><div class="sub">Сказание о сотворении мира, о Первых, о Владыке Тлена<br>и обо всех народах, что живут под твоей рукой</div>
+  <div class="lz-btns"><button class="mbtn" id="lzStart">Читать с начала</button><button class="mbtn alt" id="lzCont" style="display:none">Продолжить с места</button></div><div class="hint">листай вверх ↑, картины внизу меняются вместе с рассказом</div></div>`;
+  let ch=0,rn=0;LORE5.forEach((s,i)=>{if(s.ch){h+=`<div class="lz-ch" id="lzch${ch}" data-k="${i}"><div class="orn">— ${s.pro?'✦':LZ_ROM[rn++]} —</div><h2>${lzEsc(s.ch)}</h2></div>`;ch++}
+    h+=`<article class="lz-st" data-k="${i}">${s.ti?`<h3>${lzEsc(s.ti)}</h3>`:''}${s.p.map((p,j)=>`<p${j===0&&s.ch?' class="first"':''}>${lzEsc(p)}</p>`).join('')}</article>`});
+  h+=`<div class="lz-end"><div class="orn">✦</div><p>Здесь летопись кончается.</p><button class="mbtn" id="lzMenu">В главное меню</button></div>`;return h}
+function lzTOC(){const b=document.getElementById('lzTocBox');if(!b)return;let ch=0,rn=0;b.innerHTML='<h3>Главы</h3>'+LORE5.map(s=>s.ch?`<button data-c="${ch++}">${s.pro?'✦':LZ_ROM[rn++]+'.'} ${lzEsc(s.ch)}</button>`:'').join('');
+  b.querySelectorAll('button[data-c]').forEach(e=>e.onclick=()=>{const el=document.getElementById('lzch'+e.dataset.c);const sc=document.getElementById('loreScroll');if(el&&sc){sc.style.scrollBehavior='auto';sc.scrollTop=el.offsetTop-Math.round(innerHeight*.12);sc.style.scrollBehavior=''}b.classList.remove('on')})}
+function lzPick(){const sc=document.getElementById('loreScroll');if(!sc)return 0;const line=innerHeight*(LZ.port?.44:.5);let k=-1;for(const e of (LZ.anch||LZ.secs)){const r=e.getBoundingClientRect();if(r.top<=line)k=+(e.dataset.k??e.parentNode.dataset.k);else break}return k<0?0:k}
+function lzOnScroll(){const k=lzPick();if(k!==LZ.cur){LZ.prev=LZ.cur<0?-1:LZ.cur;LZ.cur=k;LZ.tSw=performance.now()}const sc=document.getElementById('loreScroll');
+  const pr=document.getElementById('lzProg');if(pr&&sc){const m=sc.scrollHeight-sc.clientHeight;pr.style.width=(m>0?sc.scrollTop/m*100:0)+'%'}
+  const now=performance.now();if(now-LZ.saveT>800&&sc&&sc.scrollTop>innerHeight*.8){LZ.saveT=now;try{localStorage.setItem('lore5Pos',String(Math.round(sc.scrollTop)))}catch(e){}}}
+function openLore5(){const sec=document.getElementById('lore'),box=document.getElementById('loreList'),sc=document.getElementById('loreScroll');if(!sec||!box||!sc)return;
+  if(!LZ.ready){LZ.ready=true;box.innerHTML=lzHTML();LZ.secs=[...box.querySelectorAll('.lz-st')];LZ.anch=LZ.secs.map(e=>{const h=e.previousElementSibling;return h&&h.classList.contains('lz-ch')?h.querySelector('.orn')||h:e});sc.addEventListener('scroll',lzOnScroll,{passive:true});
+    const tb=document.createElement('div');tb.id='lzBar';tb.innerHTML='<button class="ib" id="lzToc">Главы</button><div id="lzProgW"><div id="lzProg"></div></div>';sec.appendChild(tb);
+    const tc=document.createElement('div');tc.id='lzTocBox';sec.appendChild(tc);lzTOC();
+    document.getElementById('lzToc').onclick=()=>tc.classList.toggle('on');tc.onclick=e=>{if(e.target===tc)tc.classList.remove('on')};
+    document.getElementById('lzStart').onclick=()=>{const f=box.querySelector('.lz-ch,.lz-st');if(f)sc.scrollTop=f.offsetTop-Math.round(innerHeight*.12)};
+    document.getElementById('lzCont').onclick=()=>{let v=0;try{v=+localStorage.getItem('lore5Pos')||0}catch(e){}sc.style.scrollBehavior='auto';sc.scrollTop=v;sc.style.scrollBehavior=''};
+    document.getElementById('lzMenu').onclick=()=>show('menu')}
+  let saved=0;try{saved=+localStorage.getItem('lore5Pos')||0}catch(e){}document.getElementById('lzCont').style.display=saved>innerHeight*1.2?'':'none';
+  show('lore');sc.style.scrollBehavior='auto';sc.scrollTop=0;sc.style.scrollBehavior='';document.getElementById('lzTocBox').classList.remove('on');
+  LZ.cv=document.getElementById('loreBg');LZ.x=LZ.cv.getContext('2d');LZ.cur=0;LZ.prev=-1;LZ.tSw=0;lzResize();lzOnScroll();LZ.on=true;if(!LZ.raf)LZ.raf=requestAnimationFrame(lzFrame)}
+openLore=openLore5;{const b=document.getElementById('loreBtn');if(b)b.onclick=()=>openLore5()}
+{const st=document.createElement('style');st.textContent=`
+#lore{background:#05060a}#loreBg{image-rendering:pixelated}
+#lore #loreScroll{scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+#lore #loreList{max-width:640px;margin:0 auto;padding:0 22px 50vh}
+@media (orientation:portrait){#lore #loreScroll{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 6%,#000 12%,#000 50%,transparent 61%);mask-image:linear-gradient(to bottom,transparent 0,transparent 6%,#000 12%,#000 50%,transparent 61%)}}
+@media (orientation:landscape){#lore #loreList{margin:0 0 0 max(3vw,24px);max-width:min(44vw,560px);padding:0 22px 38vh}#lore #loreScroll{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 7%,#000 15%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,transparent 7%,#000 15%,#000 88%,transparent 100%)}}
+.lz-title{min-height:52vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:12vh}
+.lz-title h1{font-family:Philosopher,serif;font-size:clamp(34px,8vw,64px);margin:.15em 0;color:#f0c24b;text-shadow:0 0 30px #f0c24b55,0 3px 0 #5a3a00,0 6px 24px #000}
+.lz-title .sub{font-family:Philosopher,serif;font-size:clamp(15px,3.8vw,21px);color:#efe4c4;line-height:1.35;text-shadow:0 2px 10px #000}
+.lz-title .hint{margin-top:18px;opacity:.75;color:#efe4c4;font-size:13px;animation:lh 2s infinite}
+.lz-btns{display:flex;flex-direction:column;gap:10px;margin-top:22px;width:min(320px,80vw)}.lz-btns .mbtn{margin:0;width:100%}
+.lz-ch{padding:20vh 0 2vh;text-align:center}.lz-ch h2{font-family:Philosopher,serif;font-size:clamp(28px,7vw,46px);color:#f0c24b;margin:.15em 0 .2em;text-shadow:0 0 24px #f0c24b44,0 3px 0 #4a3000,0 6px 22px #000}
+.lz-st{margin:0 0 16vh}.lz-st h3{font-family:Philosopher,serif;font-size:clamp(20px,5vw,27px);color:#ffd77a;margin:0 0 .55em;text-shadow:0 2px 10px #000}
+.lz-st p{font-family:Nunito,system-ui,sans-serif;font-weight:500;font-size:clamp(17px,4.4vw,20px);line-height:1.62;color:#f3ead6;margin:0 0 .85em;text-shadow:0 1px 2px #000,0 0 14px #000c}
+.lz-st p.first::first-letter{float:left;font-family:Philosopher,serif;font-size:3.1em;line-height:.86;padding:.05em .1em 0 0;color:#f0c24b;text-shadow:0 0 18px #f0c24b66,0 3px 0 #4a3000}
+.lz-end{min-height:40vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}.lz-end p{font-family:Philosopher,serif;font-size:clamp(22px,5.5vw,32px);color:#efe4c4;text-shadow:0 2px 12px #000;margin:0}
+#lzBar{position:absolute;top:14px;right:14px;z-index:4;display:flex;align-items:center;gap:10px}#lzBar .ib{height:36px;padding:0 14px}
+#lzProgW{position:fixed;left:0;top:0;width:100vw;height:3px;background:#ffffff14}#lzProg{height:100%;width:0;background:linear-gradient(90deg,#f0c24b,#ffe7a0)}
+#lzTocBox{position:absolute;inset:0;z-index:5;background:rgba(6,6,10,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;overflow-y:auto}
+#lzTocBox.on{display:flex}#lzTocBox h3{font-family:Philosopher,serif;color:#f0c24b;font-size:28px;margin:0 0 8px}
+#lzTocBox button{width:min(420px,88vw);text-align:left;font:700 16px Nunito,sans-serif;color:#f3ead6;background:#1b1712cc;border:1px solid #f0c24b44;border-radius:12px;padding:11px 14px}
+`;document.head.appendChild(st)}
+
+/* ================= 5.0: текст «Летописи Демиурга», часть 1 (картина у каждого отрывка) ================= */
+const H5={
+  crowd:(race,cx,cy,n,o,sd)=>{const A=[];for(let i=0;i<n;i++){const a=hh(sd+i,7)*6.283,r=.5+hh(i,sd)*1.7;A.push(['p',cx+Math.cos(a)*r*1.3,cy+Math.sin(a)*r*.55,race,Object.assign({d:hh(i,sd+3)<.5?-1:1},o||{})])}return A},
+  row:(race,x0,y0,n,dx,o)=>Array.from({length:n},(_,i)=>['p',x0+i*dx,y0+(i%2)*.4,race,Object.assign({},o||{})]),
+  town:(race,cx,cy,lv,era,o)=>{o=o||{};const B=[['b',cx,cy,'hall',race,{lv,era}]];const P=[[-3.1,-1.2],[3.2,-1],[-4.3,1.3],[4.4,1.5],[-1.9,2.6],[2.2,2.7],[0,-3.3],[-5.4,-1.6],[5.6,-.9]];
+    const extra=o.extra||[];P.slice(0,o.n||6).forEach(([dx,dy],i)=>B.push(['b',cx+dx,cy+dy,extra[i]||(o.house||'house'),race,{lv,era,v:hh(i,lv)}]));return B},
+  herd:(sp,cx,cy,n,sd)=>Array.from({length:n},(_,i)=>['a',cx+(hh(i,sd)-.5)*4,cy+(hh(sd,i)-.5)*2,sp,{d:hh(i,sd+1)<.5?-1:1,mv:i%2?[hh(i,4)*1.6-.8,0,7+i]:null}])
+};
+const LORE5=[
+{ch:'Пролог',pro:1,ti:'Демиург',
+ sc:{t:['void'],fx:['nebula','dust'],a:[['glow',0,1.2,2.6,'rgba(120,170,255,.7)'],['glow',0,1.2,1,'rgba(230,240,255,.9)'],['ico',0,-2.2,'hand',3.2,{g:'rgba(255,215,120,.55)'}]]},
+ p:['Это сказание о мире, который лежит у тебя на ладони. В нём есть горы и моря, леса и пустыни, города и дороги, войны и праздники. Но прежде чем рассказать, как всё началось, нужно сказать главное: кто ты.',
+  'Ты — Демиург. Так в древности называли мастера, который не рождается внутри мира, а творит его снаружи, как гончар лепит кувшин. Демиург может поднять гору и вылить море, зажечь солнце и послать дождь, подарить народу ум или отнять у него силу. Но он не может заставить живых любить друг друга, не может прожить за них их жизни и не может одним желанием вернуть то, что сам разрушил. У каждого, кого он создал, есть своя воля.',
+  'Поэтому мир живёт сам. Ты задаёшь начало и правила, а дальше народы растут, строят, спорят, зовут тебя Создателем, молятся тебе и забывают о тебе. Эта летопись рассказывает, откуда они взялись и почему мир устроен именно так. Листай медленно: картины внизу меняются вместе с рассказом.']},
+
+{ch:'Сотворение',ti:'Пустота',
+ sc:{t:['void'],fx:['nebula','dust'],a:[['glow',0,1,.9,'rgba(255,240,200,.9)'],['glow',0,1,3.5,'rgba(255,220,160,.18)']]},
+ p:['В самом начале не было ничего — только Пустота. В ней не было ни верха, ни низа, ни света, ни тьмы, ведь тьма — это отсутствие света, а в Пустоте не было даже отсутствия. Не было и времени: ничто не менялось, значит, нечему было течь.',
+  'Никто не знает, откуда пришёл Демиург. Он и сам этого не помнит, как человек не помнит мига своего рождения. Известно одно: однажды в Пустоте появилась мысль. Мысль о том, что здесь может быть мир.',
+  'Пустота не умеет творить. Она умеет только хранить и забирать. Всё, что в ней было, — холодная звёздная пыль, оставшаяся от неведомых миров. Из этой пыли Демиург и начал работу. Запомни: Пустота до сих пор окружает мир со всех сторон. Она лежит за краем карты, за последней волной моря. И ей ещё предстоит сыграть в этой истории страшную роль.']},
+
+{ti:'Кости мира',
+ sc:{t:['molten',4],sky:'dusk',fx:['redsky','embers','ash'],a:[['smoke',-3,1,1.2,{c:'90,70,60'}],['smoke',4,-1,1.4,{c:'90,70,60'}],['glow',-1,3,3,'rgba(255,110,40,.25)']]},
+ p:['Сначала Демиург собрал пыль в огромный ком и сжал его так сильно, что пыль раскалилась и стала камнем. Камень трескался, из трещин текла лава, и над всем стоял красный жар. Остывая, камень поднимался хребтами. Так появились горы — кости мира.',
+  'Горы — самое древнее, что есть на земле. Они старше морей, лесов и всех народов. Поэтому они такие крепкие, и поэтому в их глубине хранится всё ценное: железо, уголь, золото и уран, который светится зелёным. Металлы — это остывшие капли того первого огня.',
+  'Там, где камень остыл быстрее, получились холмы. Там, где он поднялся выше всего, вершины навсегда покрылись снегом. А кое-где жар так и не ушёл. Он спит под горами и иногда просыпается: тогда дымят вулканы и течёт лава. Это не гнев Демиурга, а память мира о том, как он родился.']},
+
+{ti:'Вода и край мира',
+ sc:{t:['edge',3,{edge:4.5}],voidBg:1,sky:'night',fx:['stars'],a:[['glow',0,6,5,'rgba(120,170,255,.25)']]},
+ p:['Камень был горячим и мёртвым. Чтобы остудить его, Демиург принёс воду — из далёкого льда, что плавал в Пустоте. Вода шипела на раскалённых скалах, поднималась паром, проливалась дождём и собиралась в низинах. Так появились моря: глубокие и тёмные посередине, светлые и тёплые у берегов.',
+  'Вода нашла себе дороги среди гор — так появились реки. Они бегут с вершин к морю и несут ил, на котором потом вырастут лучшие поля. Там, где воды не хватило, остались пески и пустыни.',
+  'Но мир не бесконечен. Если долго плыть по морю, вода становится всё холоднее, а потом просто кончается. Дальше — звёзды и тишина Пустоты. Это край мира. Ни одна лодка не переплывает его и не возвращается. Лишь одному народу однажды будет позволено уйти туда, но об этом позже.']},
+
+{ti:'Солнце и время',
+ sc:{t:['coast',5,{land:-1}],sky:'day',fx:['daynight','clouds'],a:[['a',-3,-2,'deer',{d:1}]]},
+ p:['Мир был готов, но его никто не видел: не было света. Тогда Демиург зажёг солнце. Оно поднялось из-за края мира, и впервые на скалы упали тени. С этой минуты началось время: свет сменялся тьмой, день — ночью, и мир начал считать свои годы.',
+  'Солнце ходит по небу неровно. Летом оно стоит высоко и греет поля, зимой опускается, и тогда на землю ложится снег, а реки покрываются льдом. Так у мира появились времена года.',
+  'У солнечного света нашлось свойство, о котором Демиург сначала не думал. Свет летит очень далеко — дальше края мира, сквозь всю Пустоту. Где-то в бесконечной темноте его могли увидеть чужие глаза. Тогда это было неважно: смотреть было некому. Но мы ещё вспомним об этом.']},
+
+{ti:'Зелень',
+ sc:{t:['meadow',7,{river:1,rx:3,forest:.6}],sky:'day',fx:['rain','clouds'],a:[]},
+ p:['На тёплые мокрые камни Демиург бросил семена. Первыми проросли мхи и травы, за ними кусты, а потом поднялись леса. Корни дробили камень и превращали его в почву. Листья дышали и делали воздух мягче. Ветер разносил семена всё дальше, и мир зеленел, как сад после дождя.',
+  'Каждому месту досталось своё. На тёплых равнинах выросли травы и цветы. Во влажных низинах встали густые леса. На севере, где холодно, раскинулась тундра. В сухих краях остались пустыни, где растут только колючие кактусы.',
+  'С тех пор растения живут по простому правилу: всё сгоревшее и погибшее со временем зарастает снова. Пепел становится травой, трава — лесом. Если рядом нет того, кто отравляет землю, мир сам лечит свои раны. Медленно, за многие годы, но лечит.']},
+
+{ti:'Звери',
+ sc:{t:['meadow',11,{forest:.7,clear:5}],sky:'day',fx:['clouds'],a:[...H5.herd('sheep',-1.5,1.8,4,3),['a',2.5,.6,'cow',{d:-1}],['a',3.6,1.4,'cow',{mv:[1,0,9]}],['a',-4.2,-1.2,'deer',{d:1}],['a',4.8,-1.8,'deer',{d:-1,mv:[-.8,.3,6]}],['a',-5.6,2.6,'wolf',{d:1}],['a',5.8,3.4,'bear',{d:-1}]]},
+ p:['Чтобы трава росла не впустую, Демиург вылепил из глины и ветра зверей. На равнины он пустил овец и коров, в леса — быстрых оленей. Звери ели траву, плодились и наполнили мир движением и голосами.',
+  'Но травоядных стало бы так много, что они съели бы всю зелень. Поэтому Демиург создал и охотников — волков и медведей. Волки ходят стаями, медведи держатся поодиночке. Они берут слабых и больных, и стада остаются здоровыми. Так в мире появилось равновесие.',
+  'Звери рождаются только от зверей. Если какой-то вид исчезнет — скажем, пожар и голод погубят всех овец, — новые овцы из ничего не появятся. Вернуть их сможет только рука Демиурга. Это правило касается всего живого.',
+  'Позже, когда появятся народы, овцы и коровы станут их спутниками: их приручат и будут держать в загонах у деревень. А олени, волки и медведи так и останутся дикими. С ними придётся считаться каждому, кто живёт у леса: голодный волк или медведь может напасть и на человека.']},
+
+{ti:'Законы мира',
+ sc:{t:['meadow',13,{forest:.72,clear:6}],sky:'night',fx:['stars','gold'],a:[['ico',-4,.6,'sprout',1.9,{g:'rgba(160,255,150,.55)'}],['ico',0,-.8,'hourglass',1.9,{g:'rgba(255,225,150,.55)'}],['ico',4,.6,'ruin',1.9,{g:'rgba(200,190,255,.5)'}],['glow',0,2.5,4,'rgba(255,230,160,.12)']]},
+ p:['Прежде чем дать миру народы, Демиург установил законы. Их не нарушает никто, кроме него самого.',
+  'Первый закон: живое не появляется из пустоты. Каждое существо рождается от родителей, каждый город строят чьи-то руки, каждая армия выходит из чьих-то ворот. Если ты видишь в мире кого-то, значит, он откуда-то пришёл.',
+  'Второй закон: всё живое смертно. Даже самые долгоживущие однажды уходят. Смерть — не наказание, а часть круга: старое уступает место новому.',
+  'Третий закон: разрушенное не восстанавливается само. Сожжённый город останется пепелищем, пока его не отстроят, а погибший народ не воскреснет. Только земля и травы медленно заживают, если им не мешать.',
+  'Законы кажутся простыми. Но однажды один из детей мира решит, что второй закон к нему не относится. С этого начнётся самая долгая беда в истории.']},
+
+{ch:'Первые',ti:'Звёздный свет',
+ sc:{t:['forest',17,{clear:4.5,cy:1}],sky:'night',fx:['stars','starfall','green'],a:[['glow',0,1.6,3.2,'rgba(180,255,210,.35)'],['p',-.9,1.8,'elf',{m:1,age:120,g:'rgba(210,255,230,.55)',d:1,job:'scholar'}],['p',.9,1.8,'elf',{f:1,age:110,g:'rgba(255,235,210,.55)',d:-1,job:'healer'}]]},
+ p:['Мир был прекрасен, но пуст. Звери не умеют удивляться, а мир, которым некому любоваться, похож на картину в запертой комнате. Тогда Демиург решил создать тех, кто сможет понять и полюбить его работу.',
+  'Однажды ночью звёздный свет падал на поляну в самом старом лесу. Демиург собрал его в ладони, смешал с росой и тёплой землёй и вдохнул в него жизнь. Так появились двое: Аэлиндор Звёздный и Илиара Рассветная. Их назвали Первыми — они и правда первыми открыли глаза и увидели мир.',
+  'Первые получили долгую жизнь, мудрость и редкий дар: они чувствовали всё живое вокруг. Они слышали, как растёт дерево и как болеет зверь. Это были первые эльфы, и все эльфы мира — их потомки.']},
+
+{ti:'Благословение',
+ sc:{t:['forest',19,{clear:5.5,cy:1}],sky:'dusk',fx:['green'],a:[['glow',-2,2,3,'rgba(150,255,170,.3)'],['glow',3,1,2.6,'rgba(150,255,170,.25)'],['b',-3.4,0,'house','elf',{lv:1,era:0}],['b',3.6,-.4,'house','elf',{lv:1,era:0}],['b',.2,-1.6,'house','elf',{lv:1,era:0}],
+   ['p',-1.2,1.9,'elf',{th:'note',d:1}],['p',.4,2.4,'elf',{f:1,th:'note',d:-1}],['p',1.8,1.7,'elf',{f:1,d:-1}],['p',-.2,3.4,'elf',{age:9,mv:[1.4,0,5]}],['a',4.5,2.6,'deer',{d:-1}]]},
+ p:['Говорят, Илиара, проснувшись, засмеялась, и от её смеха в мире впервые запели ручьи. С тех пор в каждом эльфе живёт отзвук того смеха — магия. А там, где Первые жили долго, земля начинала светиться тихим зелёным светом. Его назвали благословением: это тот самый звёздный свет, из которого они были созданы. Он переходил от них в траву, в корни и в воду, и на благословенной земле звери не болеют, а деревья растут быстрее.',
+  'Эльфы не рубили живой лес без нужды. Они селились в рощах, строили лёгкие дома среди деревьев и пели лесу песни. Песни были не просто красивыми: так эльфы говорили с миром и учились у него.',
+  'Эльфы растут медленно. Дети у них рождаются редко и взрослеют долгие годы. Поэтому эльфов никогда не бывает много, и каждая их смерть — горе для всего леса.']},
+
+{ti:'Дети Первых',
+ sc:{t:['forest',23,{clear:6,cy:1}],sky:'day',fx:['green'],a:[['b',0,-1.4,'hall','elf',{lv:2,era:2}],['b',-4.2,-.6,'house','elf',{lv:2,era:2}],['b',4.4,-.2,'house','elf',{lv:2,era:2}],
+   ['p',-3.2,2.2,'elf',{w:'longbow',sol:1,d:1}],['p',-2.2,2.8,'elf',{w:'longbow',sol:1,d:1}],['p',2.6,2.4,'elf',{w:'firemage',mage:1,g:'rgba(255,150,60,.55)',d:-1}],['p',.2,3.2,'elf',{m:1,job:'scout',mv:[2.2,.2,8]}],['p',1.2,1.4,'elf',{m:1,age:30,g:'rgba(220,230,255,.5)',d:-1,job:'scholar'}],['p',-.8,1.6,'elf',{age:8,d:1}]]},
+ p:['У Первых было много детей, но летопись запомнила двоих. Старший, Кайрен, был непоседой: его тянуло за опушку, в степи и горы, туда, где ещё не ступала ничья нога. Младший, Мортаэль, был самым одарённым из всех. Он раньше всех заговорил с деревьями, раньше всех научился зажигать свет на ладони и лучше всех пел.',
+  'Шли века, и эльфы прошли свои эпохи. В Эпоху рощ они только учились жить. В Эпоху лука научились охотиться и защищать леса — их луки и сейчас бьют дальше всех. В Эпоху звёзд читали небо и считали годы. А в Эпоху магии их дар стал силой.',
+  'Магия у эльфов врождённая, но у одних её отзвук едва слышен, а у других звучит так громко, что под их ногами расцветает трава. Только такие становятся магами. Огненные маги бросают пламя, а в мирное время тушат пожары, чинят дома и лечат раненых. Маги бури бьют молниями. Реже всех рождаются Светлые — маги света: их свет вдвое сильнее бьёт по тому, что должно быть мёртвым. Зачем миру понадобились такие маги, стало ясно очень скоро.']},
+
+{ch:'Первая смерть',ti:'Мёртвый олень',
+ sc:{t:['forest',29,{clear:4,cy:1}],sky:'dusk',fx:['dust'],a:[['a',.8,2,'deer',{dead:1,d:1}],['p',-1,1.9,'elf',{m:1,age:40,d:1,th:'quest'}],['glow',-1,1.4,1.6,'rgba(220,235,255,.35)']]},
+ p:['Однажды Мортаэль гулял по лесу и нашёл на тропе умирающего оленя. Олень был старым: он прожил свою жизнь и лёг под деревом. Мортаэль сел рядом и смотрел, как гаснут его глаза, пока не село солнце. Для мира это было обычным делом. Но Мортаэль впервые увидел смерть так близко.',
+  'Он пробовал вернуть оленю жизнь своим светом, но свет лишь скользил по холодной шерсти. И тогда Мортаэль понял то, что знали все, кроме него: эльфы живут долго, но не вечно. Однажды угаснут и Первые. Однажды угаснет и он сам.',
+  'Другие эльфы принимали это спокойно. Мортаэль не смог. Ему казалось несправедливым, что его дар, его песни и его ум однажды просто исчезнут. Страх перед смертью рос в нём годами и стал сильнее любви к лесу, к отцу и к матери.']},
+
+{ti:'Глоток Пустоты',
+ sc:{t:['edge',31,{edge:3.2}],voidBg:1,sky:'night',fx:['stars','violet'],a:[['glow',0,4.2,4.5,'rgba(150,80,230,.45)'],['p',0,2.6,'elf',{m:1,age:60,d:1,g:'rgba(160,90,255,.6)',col:'#3a2a4a'}]]},
+ p:['Мортаэль искал бессмертие по всему миру и не нашёл: мир был построен по законам Демиурга, а второй закон гласил, что всё живое смертно. Тогда он решил искать там, где законов нет. Утром он ушёл на край мира, туда, где море кончается звёздной тишиной. С ним пошли трое учеников, которые верили ему больше, чем Первым.',
+  'Там он наклонился и испил из Пустоты. Пустота не умеет дарить, она умеет только забирать. Она забрала у него тепло, свет и саму жизнь. Сердце Мортаэля остановилось, но он не умер. Назад вернулся уже не он, а тот, кого Пустота не отпускает, а мир не принимает, — Владыка Тлена.',
+  'Бессмертие оказалось проклятием. Мортаэль больше не мог ничего создать: он и сам уже не был живым и не мог вырастить даже травинку. Ему осталось лишь то, что умерло. С тех пор смерть стала его пищей и его войском.']},
+
+{ti:'Как встают мёртвые',
+ sc:{t:['dead',37,{w:12}],sky:'dark',fx:['violet'],a:[['grave',-4,0],['grave',-2.6,.4],['grave',-1.2,0],['grave',2.4,.2],['grave',3.8,.6],['p',-2.6,1.4,'undead',{uk:'skel',a:.55,d:1}],['p',2.4,1.3,'undead',{uk:'skel',d:-1}],['p',-.4,2.6,'undead',{uk:'zomb',mv:[1.6,.3,9],d:1}],['p',1.6,3.4,'undead',{uk:'zomb',d:-1}],['p',4.8,2.2,'undead',{uk:'giant',d:-1}],['glow',0,1.2,5,'rgba(140,80,220,.3)']]},
+ p:['С тех пор каждая смерть в мире — капля в чаше Мортаэля. Эти капли называют тьмой. Когда умирает человек, эльф, гном или орк, чаша наполняется. Когда народы долго воюют, она наполняется быстро.',
+  'Когда чаша переполняется, Владыка поднимает мёртвых. Делает он это вдали от живых, в самых безлюдных краях: живое тепло мешает ему, как солнце мешает ночи. Из старых костей встают скелеты, из недавних могил — мертвецы. Иногда тьма сшивает многие тела в одного тленного гиганта.',
+  'Но у силы Мортаэля есть пределы, и они тоже подчиняются законам мира. Мертвец не возникает из ничего — ему нужно тело. Тот, кто сгорел в атомном огне или исчез в чёрной дыре, уже не встанет. А если в мире не останется ни одного живого, чаше будет нечем наполняться: тьма уснёт, и мертвецы перестанут множиться. Владыке Тлена нужны живые, хоть он их и ненавидит.',
+  'Там, где проходит нежить, земля становится серой, будто из неё выпили цвет. Это мёртвая земля. На ней ничего не растёт, пока её не очистят или пока она очень медленно не заживёт сама.']},
+
+{ti:'Царства мёртвых',
+ sc:{t:['dead',41,{w:14}],sky:'dark',fx:['violet'],a:[['b',0,-1.6,'hall','undead',{lv:3,era:2}],['b',-4,-.8,'house','undead',{lv:3}],['b',4.2,-.6,'house','undead',{lv:3}],['b',-2.6,-2.8,'tower','undead',{lv:3}],
+   ['portal',5,2.4,'violet',1],['p',-1.2,1.6,'undead',{uk:'lich',d:1}],['p',1.4,1.8,'undead',{uk:'dk',d:-1,w:'sword',sol:1}],['p',-4.4,2.6,'undead',{uk:'colossus',d:1}],
+   ...H5.row('undead',-.6,3.6,5,1.1,{uk:'skel',d:1,mv:[.6,0,4]})]},
+ p:['Со временем мертвецы перестали быть бродячей толпой. Великих героев и мудрецов, павших в бою, Мортаэль иногда успевает забрать себе. Мудрец встаёт личем — мёртвым колдуном, который помнит все свои знания. Воин встаёт рыцарем смерти. Личи стали правителями нежити и основали её царства: Царства мёртвых, Плети и Некрополи.',
+  'Трое учеников, что ушли за Мортаэлем на край мира, тоже испили из Пустоты, и каждый получил свой страшный дар. Первый был зодчим. Пустота забрала у него руки, и он стал строить из чужих костей. Его ученики, Костяные зодчие, бродят по старым полям сражений, и там, где они прошли, встают костяные великаны. Вторая была швеёй. Она так боялась одиночества, что научилась сшивать мёртвых друг с другом. Её Сплетённые огромны, и внутри них слышны все голоса, из которых их собрали.',
+  'Третья была матерью. Она потеряла сына в первой войне и пела над его могилой колыбельную, пока он не открыл глаза. Её песню помнят немногие — Плакальщики. Когда звучит Колыбельная, встают все павшие на поле, свои и чужие. А некроманты, простые колдуны нежити, бьют врагов сгустками тьмы.',
+  'Мертвецы не плавают, поэтому для походов за море личи открывают порталы, и из тёмного кольца выходит целая армия. Нежить проходит свои эпохи: Тьмы, Костей, Чумы и Плети. Её чудо света — Чёрная пирамида, к которой стекается тьма со всего мира.',
+  'Нежить не боится радиации: тому, кто уже мёртв, она не вредит. Но и у мёртвых есть слабость — свет.']},
+
+{ti:'Свет против тьмы',
+ sc:{t:['split',43],sky:'dusk',fx:['green','violet'],a:[['glow',-3,1.5,3.4,'rgba(255,240,180,.45)'],['p',-2.6,1.8,'elf',{f:1,w:'lightmage',mage:1,g:'rgba(255,245,200,.75)',d:1}],['p',-4.2,2.4,'elf',{w:'longbow',sol:1,d:1}],
+   ['p',2.4,1.6,'undead',{uk:'skel',d:-1,mv:[.5,0,3]}],['p',3.6,2.4,'undead',{uk:'zomb',d:-1}],['p',4.6,1.2,'undead',{uk:'skel',d:-1}],['glow',3.4,1.8,3,'rgba(150,80,230,.35)']]},
+ p:['Звёздный свет Первых — единственное, что может исцелить мёртвую землю. Эльфы-целители уходят к границе тлена и поют над ней, пока земля снова не зазеленеет. Маги света бьют по нежити вдвое сильнее, умеют заглушить Колыбельную и даже вернуть к жизни павшего героя, если успеют.',
+  'Поэтому эльфы и нежить — вечные враги, как день и ночь. Днём мертвецы слабеют, ночью набирают силу. Иногда случается затмение: солнце гаснет на целый год, и мёртвые ликуют. А иногда тьма поднимается сразу по всему миру — это зовут Великой Тьмой.',
+  'Эльфы помнят, что Мортаэль — их родная кровь, и считают борьбу с ним своим долгом. Если неподалёку мертвецы нападают на город людей или гномов, эльфы узнают об этом и приходят на помощь. Оркам и пришельцам — только если те стали их союзниками.',
+  'Говорят, что если тьма будет повержена до последнего мертвеца, а эльфы к тому времени постигнут Эпоху магии, они услышат зов моря. Их долг будет исполнен, и они уплывут за край мира — туда, куда нет пути никому другому. Хватит ли без них света, если тьма вернётся, не знает никто.']},
+
+{ch:'Люди',ti:'Костёр в степи',
+ sc:{t:['steppe',47],sky:'night',fx:['stars','embers'],a:[['fire',0,1.9,1.3],['p',-1.5,1.9,'elf',{m:1,age:90,d:1,job:'scout'}],['spirit',1.5,1.9,'human','rgba(255,140,50,.8)',{f:1,d:-1,col:'#ff7a2a'}]]},
+ p:['Кайрен, старший сын Первых, ушёл дальше всех. За лесами он нашёл бескрайнюю сухую степь. Однажды над ней разразилась гроза, молния ударила в траву, и вспыхнул первый в мире огонь. Огонь был живым: он плясал, грелся сам и согревал других. В нём родился дух — Аэрна, дочь Огня.',
+  'Кайрен сел у этого костра и проговорил с Аэрной всю ночь. Он рассказывал о лесах и звёздах, она — о том, как легко сгореть и как прекрасно гореть. Они полюбили друг друга. Демиург увидел это и не стал мешать: он понял, что из этой любви может родиться что-то новое.',
+  'От их союза родились люди. Аэрна не могла покинуть степь, и люди с самого начала жили на просторе, под открытым небом, у костров. Так появилось первое стойбище, и с него начинается история каждого человеческого рода.']},
+
+{ti:'Дети огня',
+ sc:{t:['meadow',53,{forest:.74,clear:7}],sky:'day',fx:['clouds'],a:[['b',-3.2,-.8,'house','human',{lv:1,era:0}],['b',3.4,-1.2,'house','human',{lv:1,era:0}],['b',.4,-2.4,'house','human',{lv:1,era:0}],['field',-6.5,2.6,4,2,'#c8a44a'],
+   ['p',-4.6,3.2,'human',{job:'farmer',sw:1,d:1}],['p',-2.8,3.6,'human',{f:1,job:'farmer',d:-1}],['p',.6,1.6,'human',{age:7,mv:[1.8,.4,4]}],['p',1.2,2.4,'human',{age:6,f:1,mv:[-1.4,.2,5]}],['p',3.8,1.6,'human',{job:'herder',d:-1}],...H5.herd('sheep',5,2.8,3,9),['fire',-.6,.4,.7]]},
+ p:['От матери людям достался огонь. Они живут недолго, но горят ярко: быстро растут числом, всё время что-то придумывают, спорят, спешат и редко сидят на месте. Человек может поселиться где угодно — в лесу, в степи, у моря и даже в пустыне.',
+  'От отца люди получили тоску по звёздам: они всегда смотрят в небо. Первые люди пришли к эльфам босыми и с пустыми руками, и эльфы отдали им одну искру своей песни. Люди поют её неумело и слишком горячо, зато громко. Иногда эта искра разгорается в человеке в пожар — тогда рождается герой, о котором потом поют. Люди и эльфы ссорятся, как родня, но когда идёт тьма, встают плечом к плечу.',
+  'Человеческая жизнь коротка, поэтому люди передают знания детям — сначала устно, потом письмом, потом в книгах и школах. Каждое поколение знает больше предыдущего. Именно поэтому люди — единственный народ, который пройдёт все эпохи: от каменного топора до атома и полёта к звёздам.']},
+
+{ti:'От стойбища к королевству',
+ sc:{t:['town',59,{r:9}],sky:'day',fx:['clouds'],a:[['road',-7,3.2,-2,2.6,0,1.2,3,2.4,7,3],...H5.town('human',0,0,4,2,{n:7,extra:['smith','market','house','mill','temple','house','tower']}),
+   ['p',0,2.4,'human',{hero:1,d:1,m:1}],['p',-1.2,2.8,'human',{w:'spear',sol:1,d:1}],['p',1.3,2.9,'human',{w:'spear',sol:1,d:-1}],['p',-3.6,3.4,'human',{trade:1,mv:[2,0,7]}],['p',3.8,3.6,'human',{f:1,mv:[-1.5,0,6]}]]},
+ p:['Стойбища людей превращались в деревни. Люди научились пахать поля, пасти скот, молоть зерно на мельницах и ковать железо в кузницах. Сердцем каждого поселения стала ратуша — дом, где решают общие дела. Чем больше город, тем выше и богаче его ратуша.',
+  'Деревни разрастались в города, города объединялись в королевства, царства, княжества и империи. Во главе встали короли и королевы, у каждого рода появился свой флаг. Люди придумали письменность, потом создали искусство и науку, пережили Возрождение и дошли до Эпохи чудес. Вершина их культуры — Великий собор, чудо света, которое строят многие поколения.',
+  'Но там, где много людей, много и споров. Королевства делили землю, воду и руду. Так в мир пришли войны. А каждая смерть на войне, как ты помнишь, кормит тьму. Мортаэль ждал.']},
+
+{ch:'Гномы',ti:'Кузнец в метели',
+ sc:{t:['tundra',61,{cold:1}],sky:'night',fx:['snow'],a:[['glow',0,1.2,2.8,'rgba(255,150,60,.55)'],['fire',.2,1.6,.6],['p',-1.1,1.9,'human',{m:1,job:'smith',sw:1,d:1}],['spirit',1.4,1.9,'dwarf','rgba(170,200,255,.65)',{f:1,d:-1,col:'#8a94a8'}]]},
+ p:['Среди первых людей был кузнец по имени Борин. Однажды он пошёл в горы за рудой, и его застала метель. Он укрылся в пещере и не смог выбраться: снег завалил вход до самой весны. Борин развёл огонь, нашёл в стене жилу железа и начал ковать, чтобы не сойти с ума от тишины.',
+  'Горы слушали его молот. В глубине камня жила Дочь Камня — дух гор, такой же древний, как кости мира. Она никогда не видела живого, которое не боялось бы темноты и тяжести скал. Борин не боялся. Она полюбила его за упрямство и за песню молота.',
+  'Борин остался в горах навсегда. Его дети стали гномами: невысокими, крепкими, упрямыми и долгоживущими, как сами горы. Кровь людей дала им смекалку, а кровь камня — терпение.']},
+
+{ti:'Подгорные королевства',
+ sc:{t:['mount',67,{valley:6,vy:1.5}],sky:'day',fx:['clouds'],a:[['road',-7,-2.5,-4,-.6,-1,1,3,1.4,7,.5],['b',0,-1,'hall','dwarf',{lv:3,era:3}],['b',-3.6,-.6,'house','dwarf',{lv:3,era:3}],['b',3.8,-.2,'house','dwarf',{lv:3,era:3}],['b',-1.6,-3,'mine','dwarf',{lv:3,era:3}],['b',2.4,-3,'smith','dwarf',{lv:3,era:3}],
+   ['p',-2.4,2.2,'dwarf',{job:'miner',sw:1,d:1}],['p',-1.4,2.8,'dwarf',{job:'miner',d:-1}],['r',2.6,2.4,'minecart',{col:'#c0902a',mv:[-2,0,8]}],['v',4.8,3.2,'steamtank',{col:'#c0902a',d:-1}],['p',.6,3.6,'dwarf',{w:'hammer',sol:1,d:1}]]},
+ p:['Гномы любят золото, руду и кузницы. Горы для них не преграда, а дом: свои города они ставят в горах и на холмах, а под ними вырубают шахты и чертоги. Камень не умеет петь, поэтому магия гномам не далась. Зато Дочь Камня шепчет им секреты шестерёнок и пара, и их машины хитрее любых чар: катапульты, баллисты, паровые бурильщики и механические стражи.',
+  'Гномы прокладывают тропы. Чтобы дойти от одного своего города до другого, они год за годом прорубают перевалы сквозь хребты — по несколько шагов в год. По этим тропам потом ходят и другие народы. Если ты встретишь в глубине гор дорогу, знай: её когда-то прорубили гномьи кирки.',
+  'Эпохи гномов — Кирки, Топора, Катапульт, Пороха и Пара. Их чудо света — Великая кузня. А если наверху бушует беда и враг оказывается слишком силён, гномы не бьются до последнего: они уходят в недра и ждут, пока буря пройдёт. Гора укрывает своих детей, как мать.']}
+];
+
+/* ================= 5.0: текст «Летописи Демиурга», часть 2 ================= */
+LORE5.push(
+{ch:'Орки',ti:'Плен и огонь',
+ sc:{t:['dead',71,{w:13}],sky:'dark',fx:['embers','violet'],a:[['tent',-3.4,-.6,'#3a3040'],['tent',-1.2,-1.4,'#3a3040'],['tent',1.6,-.8,'#3a3040'],['fire',-2.4,.2,1.4],['fire',.4,-.4,1.2],['fire',2.6,.4,1],['glow',0,-1,5,'rgba(140,70,210,.3)'],
+   ['p',-1.6,2.2,'orc',{mv:[-3,.4,5],d:-1}],['p',.2,2.8,'orc',{mv:[-3.2,.3,5.5],d:-1}],['p',1.8,2.2,'orc',{f:1,mv:[-3,.5,6],d:-1}],['p',3.4,3,'orc',{mv:[-2.6,.2,5],d:-1}],['p',5.2,1.6,'undead',{uk:'zomb',d:-1}]]},
+ p:['Мертвецы медленны и глупы. Владыке Тлена нужны были настоящие воины — сильные, злые и живые. Тогда он стал похищать людей и эльфов. Их держали во тьме, в лагерях на мёртвой земле, и каждую ночь шептали им, что надежды нет, что мир их забыл и что сила — единственная правда.',
+  'Шёпот ломал их души. Пленники становились выше и сильнее, их кожа темнела и зеленела, а глаза привыкали к ночи. Тьма оставила в них два следа. Кто таскал в плену самые тяжёлые камни, тот вырос великаном. Кто слишком долго слушал шёпот Владыки, стал шаманом. Но забрать их души до конца тьма так и не смогла: они оставались живыми.',
+  'Однажды ночью пленники подожгли лагерь и вырвались сквозь пламя. Огонь не тронул их. Демиург видел этот побег и оставил беглецам то, что они добыли сами: свободу и стойкость к огню. Так появились орки.']},
+
+{ti:'Орда',
+ sc:{t:['ash',73,{lava:.86,green:.18}],sky:'dusk',fx:['embers'],a:[['b',0,-1.4,'hall','orc',{lv:2,era:2}],['b',-3.8,-.6,'house','orc',{lv:2}],['b',3.8,-.8,'house','orc',{lv:2}],['b',-1.8,-3.2,'totem','orc',{lv:2}],['fire',1.4,1.2,.9],
+   ['r',-3,2.4,'wolf',{col:'#a0302a',mv:[2.4,.2,6]}],['r',3.6,3,'wolf',{col:'#a0302a',d:-1}],['p',-.6,2.2,'orc',{giant:1,w:'club',sol:1,d:1}],['p',2.4,2,'orc',{w:'shaman',mage:1,g:'rgba(160,255,120,.5)',d:-1}],['p',.8,3.4,'orc',{w:'axe',sol:1,d:1}]]},
+ p:['Орки не верят никому: они слишком хорошо помнят цепи. А ещё они помнят, что свобода пахнет дымом. Перед тем как построить дом, они выжигают поле и селятся на пепелище. Огонь не берёт ни их, ни их стойбищ. Чужим это кажется дикостью, а для орков это память о побеге.',
+  'Орки сильны, вспыльчивы и живут кланами: Ордами, Племенами, Кровавыми ордами. Они воюют со всеми и даже между собой, потому что верят только в силу. Среди них и сейчас рождаются великаны. Орки ездят на волках. Их эпохи — Дубин, Топоров, Осад и Бомб, а их чудо света — Колизей орды.',
+  'Орки ненавидят Мортаэля не меньше эльфов. Но старый шёпот так и не умолк до конца. Магия их шаманов зелёная, как лес, и фиолетовая, как Пустота: они проклинают врагов, разжигают ярость своих и лечат раненых. Говорят, каждый шаман однажды снова слышит шёпот Владыки. Бывает, что шаман уходит на этот зов и больше не возвращается живым.']},
+
+{ch:'Звери из глубины',ti:'Драконы',
+ sc:{t:['mount',79,{valley:4,vy:3}],sky:'dusk',fx:['embers','clouds'],a:[['m',1.2,-1.4,'dragon',{fly:1,d:-1}],['egg',-2.4,2.4],['egg',-1.8,2.7],['egg',-2.9,2.8],['glow',-2.4,2.6,1.6,'rgba(255,140,60,.35)'],['b',5.2,2.6,'house','human',{lv:1,burn:1}],['smoke',5.2,1.4,1.1]]},
+ p:['Есть в мире существа старше всех народов. Когда кости мира ещё дымились, в самых горячих расщелинах из огня и камня родились драконы. Они спали в глубине гор тысячи лет, пока мир остывал. Поэтому драконы и сейчас живут в горах, на холмах и на снежных вершинах, вдали от городов.',
+  'Драконы летают, дышат огнём и могут сжечь целый город. У каждого есть имя, которое народы дают ему со страхом: Пепельный, Багровый, Огнекрылый, Древний Скаррах, Чёрный Вермакс. Дракон подолгу спит в своём логове, а проголодавшись, летит к ближайшему городу. Тогда навстречу ему выходят стража и герои.',
+  'Драконы откладывают яйца в гнёздах, и из яиц вылупляются молодые драконы. Бывает, что к одинокому дракону прилетает пара из далёких гор. Но драконы приходят только туда, где есть жизнь и добыча, и не задерживаются в мёртвом пустом мире.',
+  'Народы боятся драконов, но мечтают о славе. Если неподалёку живёт герой, он сам отправляется на охоту за чудовищем. Тот, кто убьёт дракона, получает имя Драконоборец, и о нём поют в каждой таверне.']},
+
+{ti:'Тролли и черви',
+ sc:{t:['desert',83,{hills:1}],sky:'day',fx:['dust'],a:[['m',-3.4,-1.2,'troll',{d:1}],['m',3,2.2,'wyrm',{d:-1}],['r',-1,3.4,'camel',{col:'#c0392b',mv:[2,0,9]}],['p',-2.4,3.6,'human',{trade:1,mv:[2,0,9],d:1}]]},
+ p:['Когда Дочь Камня полюбила кузнеца, горы впервые почувствовали тепло. Не все камни поняли, что это значит. Некоторые глыбы ожили, но так и не обрели ума. Так появились горные тролли: огромные, медленные и упрямые. Они бродят по холмам, горам и лесам и ломают всё, что им мешает. Имена у них под стать: Камнелоб, Гнилозуб, Старый Мох.',
+  'В песках пустынь живут пещерные черви. Они родились из жара первого солнца, который ушёл глубоко в песок. Черви прячутся под дюнами и выныривают, когда чувствуют шаги. Караваны обходят их стороной, а самого старого червя прозвали Пожирателем дюн.',
+  'Тролль или червь долго лежит в своём углу мира, но рано или поздно выходит к ближайшему городу. Горожане бьют в набат, стража берётся за оружие, а герои идут на охоту. Убитое чудовище не возвращается.',
+  'Чудовища, как и звери, не возникают из ничего. Они приходят из глубин гор и песков туда, где есть живые, — как волки приходят к стадам. Где жизни нет, нет и чудовищ.']},
+
+{ch:'Гости со звёзд',ti:'Свет, увиденный издалека',
+ sc:{t:['meadow',89,{forest:.7,clear:6}],sky:'night',fx:['stars','fog'],a:[['beam',0,2.2,5,'rgba(120,240,255,.45)'],['v',0,-2.8,'ufo',{col:'#8fd8e8',bob:1}],['p',-.9,2.4,'alien',{d:1}],['p',.9,2.6,'alien',{d:-1}],['a',-4.4,1.6,'deer',{d:-1}]]},
+ p:['Помнишь, солнечный свет летит дальше края мира? За Пустотой, бесконечно далеко, есть другие миры. Однажды в одном из них заметили новую звезду. Её свет менялся: в нём появилась жизнь. Тамошние жители были стары, умны и одиноки. Они построили серебристые корабли и полетели на свет.',
+  'Их зовут пришельцами, но настоящих имён не знает никто. Они не рождены этим миром, поэтому его законы держат их слабее, чем других. Пришельцы прилетают только туда, где есть жизнь: пустой и мёртвый мир им неинтересен.',
+  'Первый корабль опускается ночью, в глуши, вдали от городов. Из него выходят невысокие серые фигуры. Так появляется колония пришельцев: не из воздуха, а из корабля, прилетевшего на свет нашего солнца.']},
+
+{ti:'Серебряный туман',
+ sc:{t:['town',97,{r:8,dry:1}],sky:'night',fx:['fog','stars'],a:[['b',0,-1.2,'hall','alien',{lv:3,era:5}],['b',-3.6,-.4,'house','alien',{lv:3,era:5}],['b',3.8,-.6,'house','alien',{lv:3,era:5}],['b',1.6,-3.2,'antenna','alien',{lv:3,era:5}],
+   ['glow',-2.6,2.4,1.2,'rgba(110,255,120,.55)'],['glow',0,-1,4,'rgba(150,230,255,.22)'],['p',-1.4,2,'alien',{mv:[1.4,0,6]}],['p',1.8,2.6,'alien',{d:-1}],['v',4.6,2.2,'ufo',{col:'#8fd8e8',bob:1}],['beam',4.6,2.2,1.6,'rgba(120,240,255,.35)']]},
+ p:['Пришельцы прячут свои города в серебристом тумане, вдали от всех, и не хотят, чтобы их видели. Другие народы замечают только загадочные огни и называют их поселения тремя знаками вопроса. Кто входит в туман, назад не возвращается. Его находят у края тумана с тонким обожжённым следом на коже. С этого и начинается каждая война с ними.',
+  'Пришельцы выращивают еду в светящихся чанах, добывают руду и особенно ценят зелёный уран. Порой ночью у края тумана вспыхивает тонкий луч, и житель соседнего города бесследно исчезает. Что с ним стало, не знает никто: ни тела, ни могилы после него не остаётся. Ими правит Верховный разум. Эпоха у пришельцев всегда одна, Звёздная: свои знания они привезли с собой.',
+  'Их чудо света — Звёздные врата. Говорят, через них однажды можно будет вернуться домой. Но пока пришельцы остаются здесь и наблюдают. Зачем — не знает никто. Возможно, они и сами уже не помнят.']},
+
+{ti:'Звёздное копьё и армада',
+ sc:{t:['town',101,{r:9}],sky:'night',fx:['redsky','embers'],a:[...H5.town('human',0,0,4,4,{n:5}).map((a,i)=>(i%2&&a[3]!=='hall'?(a[5]=Object.assign({},a[5],{burn:1}),a):a)),
+   ['beam',1.2,2,9,'rgba(170,220,255,.75)'],['glow',1.2,2,2.4,'rgba(200,240,255,.6)'],['v',-3.2,-3.6,'ufo',{col:'#8fd8e8',mv:[2,.4,7]}],['v',4,-4.2,'ufo',{col:'#8fd8e8',mv:[-1.6,.6,6]}],['smoke',-2.4,0,1.2]]},
+ p:['Пришельцы редко воюют открыто, но у них есть страшное оружие — Звёздное копьё. Оно копит силу больше ста лет и бьёт только во время войны: по самому большому городу врага. Перед ударом над обречённым городом зажигается неподвижная звезда и с каждым днём становится ярче. Потом с неба падает луч, и там, где был город, остаются стекло и пепел.',
+  'А изредка случается худшее. Если мир живёт долго и становится шумным, над ним может зависнуть огромный корабль-матка. Это вторжение: армада нападает на все народы сразу, а с корабля в столбах света снова и снова спускаются новые воины и идут на ближайшие города.',
+  'Корабль-матку можно сбить: его ранят взрывы пушек и бомб, атомный огонь и гнев самого Демиурга. Тогда корабль рушится, большая часть армады гибнет вместе с ним, а уцелевшие остаются на чужой земле. Если же корабль не сбить, армада воюет много лет, а потом корабль забирает своих воинов и улетает. Улетает он и раньше, если в мире больше не с кем воевать.']},
+
+{ch:'Как живут народы',ti:'Дом и семья',
+ sc:{t:['town',103,{r:9,coast:4.2}],sky:'day',fx:['clouds'],a:[['b',-3.4,-1,'house','human',{lv:2,era:1}],['b',.2,-2,'house','human',{lv:2,era:1}],['b',3.6,-1.4,'house','human',{lv:2,era:1}],['b',-5.4,1.2,'well','human',{lv:2}],
+   ['p',-.6,1.2,'human',{m:1,th:'hearts',d:1}],['p',.4,1.2,'human',{f:1,th:'hearts',d:-1}],['p',-2.6,2.2,'human',{age:6,mv:[1.6,.3,4]}],['p',-1.6,2.6,'human',{age:7,f:1,mv:[-1.2,0,5]}],['p',2.4,1.2,'human',{age:70,d:-1,th:'anger'}],
+   ['p',3.6,2,'human',{f:1,th:'note',d:-1}],['p',4.6,3.2,'human',{job:'hunter',d:1,th:'rod'}]]},
+ p:['Большая история складывается из маленьких жизней. Каждый житель рождается в семье, растёт, ходит в школу, работает, влюбляется, женится, растит детей и стареет. Если город сыт и спокоен, дети рождаются часто. Если голоден и напуган — редко.',
+  'У каждого жителя свой характер. Кто-то весел и поёт за работой, кто-то ворчит на погоду. Романтик ищет любовь, набожный молится, трудяга не выпускает из рук инструмент, мечтатель смотрит в небо. Храбрые первыми идут в бой, а трусы бегут, едва увидев кровь.',
+  'Жители трудятся: пахари в полях, лесорубы в лесу, рудокопы в шахтах, рыбаки на берегу, охотники, пастухи, кузнецы, строители, лекари, учёные и купцы. По праздникам на площадях шумят ярмарки. В тавернах пересказывают новости и сказки — может быть, и эту.']},
+
+{ti:'Дороги и торговля',
+ sc:{t:['town',107,{r:9,coast:3.4}],sky:'day',fx:['clouds'],a:[['road',-8,-1.2,-3,0,0,.4,4,0,8,-1],['b',-1.4,-1.8,'market','human',{lv:3,era:2}],['b',2.6,-2.4,'house','human',{lv:3,era:2}],['b',-4.8,-2.2,'house','human',{lv:3,era:2}],
+   ['r',-4,.2,'camel',{col:'#c0392b',mv:[5,0,12]}],['r',3.4,-.2,'cart',{col:'#3f6fd0',mv:[-4,0,10]}],['p',.6,-.2,'human',{trade:1,d:1}],['v',2.4,4.2,'ship',{col:'#3f6fd0',mv:[-3,0,16]}],['p',-2.2,1.4,'human',{job:'merchant',d:1}]]},
+ p:['Между городами протягиваются дороги. По ним идут караваны с товарами — от союзника к союзнику, ведь врагу никто не повезёт хлеб. На дорогах встречаются и разбойники. Они не приходят из чужих земель: это бывшие горожане, которые ушли из дома, когда в их городе поселились голод и страх. Караван для них — лёгкая добыча.',
+  'Через реки строят мосты, а через море ходят корабли. На кораблях плывут переселенцы, которые ищут новую землю для своего народа. Именно так народы попадают на другие континенты: их не приносит ветер, их привозят корабли. Но море опасно: в войну флоты бьются у берегов, и с потопленным кораблём на дно уходят все, кто был на борту.',
+  'Позже, в новые эпохи, по железным дорогам пойдут поезда, а между большими городами полетят самолёты. Мир станет теснее, а торговля быстрее. Но в основе всего останется простое правило: вещь есть там, где её кто-то сделал или привёз.']},
+
+{ti:'Вера',
+ sc:{t:['town',109,{r:8}],sky:'dusk',fx:['gold'],a:[['beam',0,-1,8,'rgba(255,225,150,.35)'],['b',0,-1,'temple','human',{lv:3,era:2}],['p',0,1,'human',{job:'priest',hero:1,g:'rgba(255,225,150,.55)',d:1}],
+   ['p',-2.4,2,'human',{th:'pray',d:1}],['p',-1.2,2.6,'elf',{th:'pray',f:1,d:1}],['p',1.4,2.4,'dwarf',{th:'pray',d:-1}],['p',2.6,2,'human',{f:1,th:'pray',d:-1}],['p',.2,3.4,'orc',{th:'pray',d:-1}]]},
+ p:['Народы не видят Демиурга, но чувствуют его и зовут Создателем. Эльфы молятся песней, люди — огнём свечей, гномы — ударом молота, орки — криком перед боем. Когда приходит беда, молитв становится больше, и вера народов становится силой Создателя.',
+  'Когда поселение подрастает, в нём строят храм. Эльфы возводят свой храм раньше всех, ещё в маленькой роще, а у орков задолго до храма появляется тотем. Горожанам с храмом спокойнее: туда приходят помолиться, когда трудно.',
+  'Иногда в каком-нибудь городе рождается новая вера. Её проповедники идут в соседние города, и вера расходится по миру, а порой сталкивается с другими верами. Бывает, что Демиург отвечает на молитвы чудом: посылает щедрый урожай, дарит городу золотой век или являет пророка.',
+  'Вера сильна, но сама по себе не делает народы добрее. Добро и зло живые выбирают сами. Демиург лишь видит, кто ему молится, и решает, отвечать ли.']},
+
+{ti:'Война и мир',
+ sc:{t:['battle',113],sky:'dusk',fx:['embers'],a:[['b',4.4,-1.6,'hall','human',{lv:3,era:2,col:'#3f6fd0'}],['b',2,-.8,'tower','human',{lv:3,era:2,col:'#3f6fd0'}],['b',5.6,1.2,'tower','human',{lv:3,era:2,col:'#3f6fd0'}],
+   ['tent',-4.6,-1.2,'#a0302a'],['tent',-3,-2,'#a0302a'],['tent',-5.6,.4,'#a0302a'],['fire',-4,.6,.7],['v',-2,0,'catapult',{col:'#a0302a',d:1}],
+   ...H5.row('human',-3.4,1.8,4,1,{w:'sword',sol:1,col:'#a0302a',d:1,mv:[1.2,0,4]}),['p',2.6,2,'human',{w:'spear',sol:1,col:'#3f6fd0',d:-1}],['p',3.6,2.6,'human',{w:'spear',sol:1,col:'#3f6fd0',d:-1}],['p',-5.6,3.4,'elf',{w:'longbow',sol:1,d:1,mv:[1.5,0,6]}]]},
+ p:['Войны начинаются из-за земли, урана, старых обид, веры или просто из-за силы. Армия не появляется у чужих стен в один миг. Сначала воинов собирают в родном городе. Потом строят осадные машины, плывут на кораблях или долго идут по дорогам и перевалам. У стен врага разбивают лагерь и лишь потом идут на штурм.',
+  'Проигравшее войско отступает домой. Победители забирают город себе или стирают его с лица земли. Жители разорённого города бегут в ближайший город своего народа, а если бежать некуда, уходят в разбойники. Но войны и кончаются: короли заключают мир, а иногда и союз. Правящие роды роднятся браками, и бывшие враги становятся родичами.',
+  'Войны рождают и героев. Воин, одержавший десять побед, становится героем, и о нём узнаёт всё королевство. Если у жителя на глазах гибнет друг или любимый, он может поклясться отомстить, и исполненная клятва делает его Мстителем. Но героями становятся не только мечом: учёные, поэты и художники прославляют свои города открытиями и книгами, а их имена помнят дольше имён королей.',
+  'Иногда враги забывают старые споры перед общей бедой. Когда мертвецы идут на живой город, эльфы, узнав об этом, выступают на помощь. И любая такая помощь не возникает из ниоткуда: её всегда приносят ноги живых воинов.']},
+
+{ti:'Смерть и память',
+ sc:{t:['meadow',127,{forest:.68,clear:6}],sky:'dusk',fx:['dust'],a:[['grave',-3.4,-.4],['grave',-2,-.8],['grave',-.6,-.4],['grave',.8,-.9],['grave',2.2,-.5],['grave',3.6,-.8],['grave',-2.6,.8],['grave',-1.2,.5],['grave',2.8,.7],
+   ['ico',-.4,1,'candle',.7,{g:'rgba(255,200,110,.5)'}],['ico',1.6,1.2,'candle',.7,{g:'rgba(255,200,110,.5)'}],['p',-.6,2.4,'human',{f:1,d:1}],['p',.6,2.6,'human',{m:1,d:-1}],['p',1.8,2.4,'human',{age:9,d:-1}],['glow',6.4,-1.4,3,'rgba(150,80,230,.22)']]},
+ p:['Когда житель умирает от старости, голода или болезни, его хоронят. Рядом с городами вырастают кладбища, и родные приходят туда вспомнить ушедших. Павших в бою часто хоронить некому: они остаются лежать на поле. Если город стёрт с лица земли, всё его королевство носит траур.',
+  'Но кладбища опасны. Каждая могила — это тело, которое может поднять тьма. Некроманты нежити приходят к кладбищам и поднимают мертвецов прямо из могил. Чем больше смертей, тем сильнее Владыка Тлена. Поэтому мудрые правители понимают: каждая лишняя война делает мир беднее, а Мортаэля — сильнее.',
+  'Не у каждого погибшего бывает могила. Тот, кто сгорел в атомном огне, исчез в чёрной дыре, был сожжён Звёздным копьём или пропал в луче пришельцев, не оставляет тела. Его не похоронят, и никакой некромант его не поднимет.',
+  'Если в городе не осталось ни одного жителя, его покидают навсегда. Дома ветшают и превращаются в руины. Новые жители не возьмутся там из ниоткуда: их могут привести только переселенцы.']},
+
+{ch:'Эпохи',ti:'Камень, бронза и железо',
+ sc:{t:['meadow',131,{forest:.7,clear:7}],sky:'day',fx:['clouds'],a:[['a',-5,1.2,'deer',{d:-1,mv:[-1,0,3]}],['p',-3.6,1.6,'human',{w:'club',sol:1,era:0,d:-1,mv:[-1,0,3]}],['p',-2.8,2.4,'human',{w:'club',sol:1,era:0,d:-1}],
+   ['p',-.4,1.6,'human',{w:'spear',sol:1,era:1,d:1}],['p',.6,2.2,'human',{w:'spear',sol:1,era:1,d:1}],['b',3.6,-.8,'smith','human',{lv:2,era:2}],['p',3,1.6,'human',{w:'sword',sol:1,era:2,d:-1}],['p',4.2,2.2,'human',{w:'crossbow',sol:1,era:2,d:-1}]]},
+ p:['Первые люди охотились с дубинами и каменными топорами. Потом они научились плавить медь и олово — наступил Бронзовый век. Потом нашли в горах железо, и Железный век дал миру мечи, крепкие плуги и первые каменные стены.',
+  'Каждая эпоха требует своего. Без железа не будет железного века, без угля — заводов, без урана — атома. Поэтому за горы и рудники воюют так же яростно, как за плодородные поля.',
+  'Народы идут разными путями. Эльфы не строят заводов: их путь — магия. Гномы дойдут до пара, орки — до бомб. Нежить проходит свои тёмные эпохи. И лишь люди способны пройти весь путь до конца.']},
+
+{ti:'Порох и пар',
+ sc:{t:['town',137,{r:9}],sky:'ash',fx:['clouds'],a:[['rail',-8,2.8,8,2.8],['train',2,2.8,{}],['b',-2.6,-1.4,'factory','human',{lv:4,era:4}],['smoke',-2.2,-3,1.3],['b',1.6,-1.8,'house','human',{lv:4,era:4}],['b',4.4,-1,'house','human',{lv:4,era:4}],['b',-5.6,-.6,'house','human',{lv:4,era:4}],
+   ['v',-4.4,1.2,'cannon',{col:'#3f6fd0',d:1}],['p',-.2,.8,'human',{job:'artisan',d:1,mv:[1.5,0,6]}],['p',.8,1.2,'human',{f:1,d:-1}]]},
+ p:['Порох изменил войну: пушки рушат стены, которые раньше держали осаду годами. А потом люди научились заставлять работать пар. Огонь в топке, вода в котле — и машина делает работу сотни рук.',
+  'Так наступила Индустриальная эпоха. Выросли заводы с высокими трубами. По железным дорогам побежали поезда, по морю — пароходы. Города разрослись до тысяч жителей и засверкали огнями. Уголь стал дороже золота.',
+  'Гномы пришли к пороху и пару своим путём, через рудники и кузни, и их паровые машины ничуть не хуже человеческих. Орки взяли от нового времени то, что им ближе всего, — бомбы. А эльфы так и не построили ни одного завода.',
+  'Мир впервые услышал гул машин вместо песни леса. Эльфы смотрели на это с тревогой, гномы — с завистью, орки — с жадностью. А люди уже искали следующую силу.']},
+
+{ti:'Атом',
+ sc:{t:['ash',139,{lava:.93,green:.06}],sky:'ash',fx:['ash','redsky'],a:[['mush',2.2,.4,1.7],['b',-3.8,-.6,'house','human',{lv:4,era:5,burn:1}],['b',-1.6,-1.6,'house','human',{lv:4,era:5,burn:1}],['glow',-2,2.4,1.6,'rgba(110,255,110,.35)'],['glow',3.6,2.8,1.3,'rgba(110,255,110,.3)'],
+   ['p',-4.2,2.6,'human',{f:1,d:-1,mv:[-1.2,0,3]}],['p',-3.2,3.2,'human',{age:8,d:-1,mv:[-1,0,3]}]]},
+ p:['Глубоко в горах лежит уран — металл, который светится зелёным. Это последняя искра того огня, из которого родился мир. Люди научились будить её. Так наступила Атомная эпоха, и короли получили оружие, о котором раньше не смели мечтать: атомную ракету, способную долететь до любого вражеского города.',
+  'Атомная бомба — это солнце в руках. Там, где она падает, всё живое мгновенно сгорает, а то, что дальше, рушится от удара. В центре остаётся выжженный кратер. После взрыва остаётся радиация: сто лет она медленно убивает людей и зверей, звери уходят из отравленных мест, и даже пепел не зарастает, пока земля не остынет. Если за двадцать лет падает больше одной бомбы, пепел закрывает солнце, и приходит ядерная зима: урожаи гибнут по всему миру.',
+  'После каждого взрыва народы мира в ужасе, и правители боятся снова нажать на кнопку. Гномы при виде страшного врага уходят в подземные чертоги и запирают ворота. Только нежить не боится радиации, поэтому каждая атомная война — подарок Владыке Тлена. Хотя испепелённых он поднять не может: от них ничего не осталось.']},
+
+{ti:'Небо и звёзды',
+ sc:{t:['town',149,{r:9}],sky:'night',fx:['stars'],a:[['b',-2.4,-1,'house','human',{lv:5,era:5,lit:1}],['b',-4.8,-.2,'house','human',{lv:5,era:5,lit:1}],['b',4.6,-.6,'house','human',{lv:5,era:5,lit:1}],['b',1.6,.4,'cosmo','human',{lv:5,era:5}],['rocket',1.8,-.2,{fly:1}],
+   ['v',-3,-4.4,'plane',{col:'#3f6fd0',mv:[6,0,10]}],['p',-1.2,2.4,'human',{robot:1,d:1}],['p',-.2,2.8,'human',{robot:1,d:1}],['p',3.4,2.6,'human',{job:'scholar',d:-1,th:'starglow'}]]},
+ p:['Люди не остановились на атоме. Тоска по звёздам, доставшаяся им от Кайрена, наконец нашла выход. Пройдя все эпохи, человеческое королевство строит в своей столице космодром. Сначала с него запускают первый спутник и впервые видят погоду всей планеты. Потом в космос поднимается первый человек, а за ним люди высаживаются на Луне.',
+  'Дальше — космическая станция, где учёные работают на орбите, экспедиция на Марс и база на Марсе, откуда грузовые корабли везут руду. А в самом конце этого пути люди отправляют корабль к далёким звёздам — туда, откуда когда-то прилетели пришельцы.',
+  'Но у силы есть цена. Иногда на заводах собирают машины, которые учатся думать сами. Если такие машины восстают, они захватывают город, объявляют войну всем живым и превращают своих жителей в роботов. Это не пришельцы и не тьма, а творение людей, вышедшее из-под их власти. Восстание кончается, только когда падает последний оплот машин.']},
+
+{ch:'Руки Демиурга',ti:'Новые народы и дары',
+ sc:{t:['meadow',151,{forest:.7,clear:6}],sky:'day',fx:['gold'],a:[['ico',0,-3.6,'hand',2.6,{g:'rgba(255,220,130,.5)'}],['tent',-2.2,.4,'#9a7a54'],['tent',2.2,.2,'#9a7a54'],['fire',0,1.4,.8],
+   ['p',-1.4,2.2,'human',{era:0,w:'club',sol:1,d:1}],['p',1.4,2.4,'human',{era:0,f:1,d:-1}],['p',.2,3,'human',{age:7,d:1}],
+   ['ico',-4.6,-1.8,'bulb',1.1,{g:'rgba(255,230,140,.45)'}],['ico',-5.4,.4,'hourglass',1.1,{g:'rgba(255,230,140,.4)'}],['ico',4.6,-1.8,'arm',1.1,{g:'rgba(255,230,140,.45)'}],['ico',5.4,.4,'hearts',1.1,{g:'rgba(255,180,200,.4)'}]]},
+ p:['Демиург может заселить пустую землю. Народ, которого он поселил своей рукой, начинает с самого начала — с дикого племени и стойбища. У него нет ни письма, ни железа, ни дорог. Весь путь ему предстоит пройти самому, медленно, поколение за поколением. Если же мир был заселён с самого начала, народы уже прошли часть этого пути.',
+  'Демиург может одарить народ качествами. Ум ускоряет развитие и будит дикие племена. Долголетие продлевает жизнь, сила делает крепче, плодовитость умножает детей. Трудолюбие, воинственность и миролюбие меняют нрав. Есть и проклятия: тупость, краткий век, слабость, бесплодие и лень. Противоположные качества в одном народе не уживаются.',
+  'Дары передаются по наследству: дети получают качества родителей, а новые города — качества города-основателя. Поэтому каждый дар Демиурга живёт в народе долго. Есть и другие дары — знания, счастье, исцеление, мир, а есть раздор.']},
+
+{ti:'Стихии и чудеса',
+ sc:{t:['meadow',157,{forest:.72,clear:7,river:1,rx:6}],sky:'dusk',fx:['rain','lightning','clouds'],a:[['field',-6,1.6,4,2.2,'#b8a04a'],['b',-3.6,-.6,'house','human',{lv:2,era:1}],['p',-4.6,2.4,'human',{job:'farmer',d:1,th:'scaredface'}],
+   ['beam',3.2,2,8,'rgba(255,220,130,.45)'],['field',1.6,1.6,3.4,2,'#e8c860'],['p',3.4,2.8,'human',{f:1,job:'farmer',d:-1,th:'sparkles'}]]},
+ p:['Мир живёт своей погодой. Дожди поливают поля и тушат пожары. Грозы бьют молниями. Засухи губят урожай, метели засыпают дороги, смерчи раскидывают людей и зверей, землетрясения рушат дома. Просыпаются вулканы, накатывают волны цунами, налетает саранча, вспыхивают лесные пожары. А изредка с неба падает метеорит.',
+  'Иногда по миру идёт чума: болезнь передаётся от жителя к жителю, и больницы спасают, кого могут. Всё это — жизнь мира, в которой Демиург не обязан участвовать.',
+  'Но в его руках есть и чудеса: щедрый урожай, золотой век, пророк, щит богов над городом. Добрая рука может провести народ через самые тёмные годы. А может и наказать — небесной карой.']},
+
+{ti:'Гнев',
+ sc:{t:['crater',163,{r:6,cy:1}],sky:'dark',fx:['embers','redsky'],a:[['hole',0,-1.4,2.3],['b',-5.2,-.4,'house','human',{lv:3,burn:1}],['b',5.4,-1.2,'house','human',{lv:3,burn:1}],['smoke',5.4,-2.6,1.1],['ico',-4.2,-4.4,'comet',1.5,{g:'rgba(255,150,60,.4)'}]]},
+ p:['В руках Демиурга есть и разрушение: молния, луч гнева, огненный дождь, метеорит, атомная бомба и чёрная дыра. Чёрная дыра — это кусочек самой Пустоты, впущенный в мир. Маленькая оставляет глубокую яму, на дне которой собирается вода. Большая выгрызает огромный кратер с озером на дне и поглощает всё вокруг.',
+  'Если держать Пустоту слишком долго, она поглотит весь мир. Тогда исчезнут города, леса и народы, и останутся лишь пепел и вода.',
+  'Помни третий закон: разрушенное не возвращается само. Демиург может за миг уничтожить то, что народы строили тысячу лет. Восстановить это смогут только время и новые жизни.']},
+
+{ti:'Тишина после',
+ sc:{t:['crater',167,{r:5,cy:-1,green:.42}],sky:'dawn',fx:['sunrise','dust'],a:[['ico',.4,3,'sprout',1.1,{g:'rgba(170,255,150,.45)'}]]},
+ p:['Если в мире не осталось ни одного живого, наступает тишина. Никто не появится из ниоткуда: ни новое племя, ни пришельцы, ни драконы. Тьма Мортаэля засыпает, потому что ей больше нечем питаться. Если где-то бродят последние мертвецы, они так и будут бродить по пустой земле, не умножаясь.',
+  'Но земля не умирает. Пепел медленно становится травой, мёртвая земля зарастает, в кратерах стоит вода. Руины городов стоят ещё десятки лет, а потом и они уходят в землю. Звери, если кто-то из них уцелел, снова плодятся на пустых полях. Мир ждёт.',
+  'Ждёт тебя. Только рука Демиурга может снова дать ему жизнь. Тогда на пустой берег выйдет новое дикое племя, разведёт первый костёр, и история начнётся заново.']},
+
+{ch:'Эпилог',pro:1,ti:'Твой мир',
+ sc:{t:['town',173,{r:8,coast:4,hills:1}],sky:'day',fx:['clouds'],a:[...H5.town('human',.4,-.4,4,3,{n:5}),['b',-5.6,2,'house','elf',{lv:2,era:2}],['b',5.6,-3.6,'house','dwarf',{lv:2,era:2}],['v',3.4,5.2,'ship',{col:'#3f6fd0',mv:[-4,0,18]}],['m',-3.6,-5.2,'dragon',{fly:1,d:1,s:.7,mv:[3,0,12]}],
+   ['p',-1.6,2.4,'human',{mv:[1.4,0,6]}],['p',1.8,2.8,'elf',{f:1,d:-1}],['p',.4,3.2,'dwarf',{d:1}],['p',-3.4,3.4,'orc',{d:1,trade:1}]]},
+ p:['Теперь ты знаешь, откуда пришли эльфы и люди, гномы и орки, почему встают мертвецы и кто прячется в серебристом тумане. Ты знаешь законы, по которым живёт мир, и цену, которую он платит за каждую войну.',
+  'Дальше история пишется без летописца. Её напишут твои народы: их короли и пахари, герои и трусы, мудрецы и шаманы. Каждое большое событие — новый город, война, союз, рождение героя, падение королевства — останется в Летописи мира, и её можно открыть в любой момент.',
+  'Ты можешь помогать им, испытывать их или просто смотреть, как они живут. Мир в твоих руках, Демиург. Будь к нему внимателен.']}
+);
+LORE5.forEach((s,i)=>{s.sc.n=i});
 
 /* ================= v2.0: сохранения мира ================= */
 const SAVE_SLOTS=['auto','s1','s2','s3'];
